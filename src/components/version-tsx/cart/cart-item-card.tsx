@@ -248,8 +248,14 @@ export function CartItemCard({
         {/* The MRP struck through. The percentage is deliberately not
             repeated here — the Order Summary already states the saving for
             the whole order, and showing it twice on one screen read as two
-            separate discounts. */}
-        {markedLineTotal && (
+            separate discounts.
+
+            Hidden when the offer has already struck the line total above it:
+            two struck figures under one price is three numbers on a line
+            that has room for two, and the shopper has to work out which of
+            them they are being compared against. The offer's saving is the
+            news; the MRP is still shown on every other line. */}
+        {markedLineTotal && !(freeUnits > 0 && !wholeLineFree) && (
           <span className="text-muted-foreground block text-xs tabular-nums line-through">
             {CURRENCY_SYMBOL}{markedLineTotal}
           </span>
