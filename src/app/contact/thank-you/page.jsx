@@ -1,6 +1,6 @@
 'use client';
 
-import { SUPPORT_PHONE, SUPPORT_PHONE_HREF } from '@/lib/brand';
+import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from '@/lib/brand';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { CheckCircle, Home, Mail, Phone, ShoppingCart } from 'lucide-react';

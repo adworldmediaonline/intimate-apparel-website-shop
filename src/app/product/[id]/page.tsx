@@ -34,6 +34,11 @@ import WfSectionHead from '@/components/wireframe/wf-section-head';
 import WfStars from '@/components/wireframe/wf-stars';
 import { getPaginatedProductsServer, getRelatedProducts } from '@/server/products';
 import { safe, toWfProducts } from '@/lib/wf-adapters';
+import {
+  trimImageMeta,
+  trimProductForClient,
+  trimReviewsForClient,
+} from '@/lib/trim-for-client';
 import { wfAssurances } from '@/lib/wf-content';
 
 
@@ -138,7 +143,23 @@ const buildProductSchema = (
       ? reviews.reduce((sum, r) => sum + (r.rating ?? 0), 0) / reviewCount
       : 0;
 
-  const schemaReviews = reviews.map((r) => {
+  /**
+   * The newest few reviews, not all of them.
+   *
+   * Every review was serialised into this page twice — once in the ld+json
+   * script, once again in the RSC payload that rebuilds it — and on a product
+   * with 84 of them that is 20 KB of the 21.7 KB block, roughly 40 KB on
+   * every single page view, paid for on every crawl.
+   *
+   * Nothing is lost in search: `aggregateRating` below carries the real
+   * average and the real count, and that is what draws the stars. The
+   * `review` entries are optional, and Google reads a sample rather than a
+   * complete archive. The page itself still shows them all — this trims the
+   * machine-readable copy, not what a shopper sees.
+   */
+  const SCHEMA_REVIEW_LIMIT = 5;
+
+  const schemaReviews = reviews.slice(0, SCHEMA_REVIEW_LIMIT).map((r) => {
     const authorName =
       (r.userId && typeof r.userId === 'object' && 'name' in r.userId
         ? (r.userId as { name?: string }).name
@@ -325,7 +346,17 @@ export default async function ProductDetailsPage(props: {
  *   2. "Frequently Bought Together" is replaced by "Other Products You Can Choose".
  */
 async function ProductBody({ id }: { id: string }) {
-  const product = (await getProductForSchema(id)) as Record<string, any> | null;
+  /**
+   * Trimmed once, here, so everything derived below inherits it.
+   *
+   * The gallery, the variant media and the buy box all build from this object,
+   * and each of them serialises what it is given into the page. Doing the trim
+   * at one of those boundaries left the `link` on every image alive in the
+   * other two — 185 copies of a URL nothing reads.
+   */
+  const product = trimImageMeta(
+    (await getProductForSchema(id)) as Record<string, any> | null
+  );
 
   /**
    * Reached through an old slug: the API still resolves it from
@@ -362,7 +393,11 @@ async function ProductBody({ id }: { id: string }) {
   let others = toWfProducts(related, 8);
   if (others.length === 0) {
     const wider = await safe(
-      () => getPaginatedProductsServer({ limit: 12, page: 1 }),
+      // `slim` drops productConfigurations, which the code that fetches it
+      // measures at ~94% of the payload. These twelve are rendered as cards
+      // by toWfProducts below, so the full shape was serialised into the page
+      // and then thrown away.
+      () => getPaginatedProductsServer({ limit: 12, page: 1, slim: true }),
       null as any
     );
     others = toWfProducts(wider?.data ?? [], 12).filter(p => p.id !== String(product._id)).slice(0, 8);
@@ -517,7 +552,12 @@ async function ProductBody({ id }: { id: string }) {
             {product.sku && <div className="wf-pdp-sku">SKU: {product.sku}</div>}
 
             <WfPdpBuyBox
-              product={product}
+              /* Everything handed to a client component is serialised into
+                 the page. This box reads _id, sku, quantity and the pricing
+                 fields — not the 84 reviews the product document carries, nor
+                 the `link` on each of its 51 image-meta objects.
+                 See lib/trim-for-client.ts. */
+              product={trimProductForClient(product)}
               price={price}
               markedPrice={marked > price ? marked : undefined}
               outOfStock={outOfStock}
@@ -549,7 +589,9 @@ async function ProductBody({ id }: { id: string }) {
           <WfSectionHead eyebrow="What people say" title="Customer Reviews" center />
           <WfReviews
             productId={String(product._id)}
-            reviews={reviewDocs as never}
+            /* The eight fields this section reads, not the whole document:
+               84 reviews ship with every view of this page. */
+            reviews={trimReviewsForClient(reviewDocs) as never}
           />
         </div>
       </section>

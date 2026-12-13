@@ -270,6 +270,28 @@ export const cartSlice = createSlice({
         waivesShipping: state.couponWaivesShipping,
       });
     },
+    /**
+     * Today's prices, from the catalogue, for the cart already in hand.
+     *
+     * A cart lives in localStorage and can be weeks old, so it carries the
+     * price it was added at. Checkout reprices from the catalogue and charges
+     * that, so without this the shopper would be shown one figure and billed
+     * another. Prices arrive in cart order, one per line.
+     */
+    set_cart_prices: (state, { payload }: PayloadAction<number[]>) => {
+      if (!Array.isArray(payload) || payload.length !== state.cart_products.length) return;
+      let moved = false;
+      state.cart_products.forEach((item, index) => {
+        const price = Number(payload[index]);
+        if (!Number.isFinite(price) || price < 0) return;
+        const was = Number(item.finalPriceDiscount ?? item.price);
+        if (Number.isFinite(was) && Math.abs(was - price) < 0.005) return;
+        item.price = price;
+        item.finalPriceDiscount = price;
+        moved = true;
+      });
+      if (moved) setLocalStorage('cart_products', state.cart_products);
+    },
     removeCoupon: state => {
       state.couponCode = null;
       state.discountAmount = 0;
@@ -325,6 +347,7 @@ export const {
   update_product_option,
   applyCoupon,
   removeCoupon,
+  set_cart_prices,
   get_applied_coupon,
 } = cartSlice.actions;
 export default cartSlice.reducer;

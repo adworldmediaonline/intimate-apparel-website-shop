@@ -77,11 +77,19 @@ export default function ContactPage() {
       newErrors.email = 'Please enter a valid email address';
     }
 
-    if (
-      formData.phone &&
-      !/^[\+]?[1-9][\d]{0,15}$/.test(formData.phone.replace(/[\s\-\(\)]/g, ''))
-    ) {
-      newErrors.phone = 'Please enter a valid phone number';
+    /**
+     * An Indian mobile number, however it is typed.
+     *
+     * Ten digits beginning 6-9, with or without +91 or a leading 0, and
+     * whatever spaces, dashes or brackets the shopper used. The old rule
+     * accepted any 1-16 digits starting 1-9, which took a typo as readily as
+     * a number — and the field asked for "(555) 123-4567", which is not a
+     * number anyone here has.
+     */
+    const phoneDigits = formData.phone.replace(/[^\d]/g, '');
+    const indianMobile = phoneDigits.replace(/^(?:91|0)(?=\d{10}$)/, '');
+    if (formData.phone && !/^[6-9]\d{9}$/.test(indianMobile)) {
+      newErrors.phone = 'Enter a 10-digit mobile number';
     }
 
     if (!formData.subject.trim()) {
@@ -267,7 +275,7 @@ export default function ContactPage() {
                           onChange={handleChange}
                           className={`${errors.phone ? 'border-destructive' : ''
                             }`}
-                          placeholder="(555) 123-4567"
+                          placeholder="98765 43210"
                         />
                         {errors.phone && (
                           <p className="text-sm text-destructive flex items-center gap-1">

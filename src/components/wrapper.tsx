@@ -6,6 +6,7 @@ import { AddToCartAnimationProvider } from '@/context/add-to-cart-animation-cont
 import CartConfirmationModal from '@/components/modals/cart-confirmation-modal';
 import { useCouponAutoApply } from '@/hooks/use-coupon-auto-apply';
 import { useCouponRevalidation } from '@/hooks/use-coupon-revalidation';
+import { useCartPriceRefresh } from '@/hooks/use-cart-price-refresh';
 
 import {
   get_applied_coupon,
@@ -26,6 +27,9 @@ const Wrapper = ({ children }: WrapperProps) => {
   useCouponAutoApply();
   // An applied coupon has to follow the cart: see the hook for why.
   useCouponRevalidation();
+  // The cart can be weeks old; checkout prices from the catalogue, so the
+  // cart has to show the same figure. See the hook.
+  useCartPriceRefresh();
 
   useEffect(() => {
     // Defer Redux initialization to reduce Total Blocking Time

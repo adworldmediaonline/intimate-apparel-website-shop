@@ -56,11 +56,25 @@ export function WfReviews({
   reviews: WfReview[];
 }) {
   const [open, setOpen] = useState(false);
+  /**
+   * Only the first few are written into the page.
+   *
+   * All of them used to be, and on a product with 84 that was 154 KB of
+   * markup — close to half the page — sent on every view and every crawl, for
+   * a section most shoppers scroll past. The rest are one click away and the
+   * data is already here, so the click costs nothing.
+   *
+   * The rating summary above still counts every review: it reads `reviews`,
+   * not what is rendered.
+   */
+  const [showAll, setShowAll] = useState(false);
   const [name, setName] = useState('');
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
   const [error, setError] = useState('');
+
+  const INITIAL_REVIEWS = 8;
 
   const { average, total, breakdown } = useMemo(() => {
     const rated = reviews.filter(r => typeof r.rating === 'number');
@@ -77,6 +91,9 @@ export function WfReviews({
       breakdown: counts,
     };
   }, [reviews]);
+
+  /** What actually reaches the page. The summary above still counts them all. */
+  const shown = showAll ? reviews : reviews.slice(0, INITIAL_REVIEWS);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -178,7 +195,7 @@ export function WfReviews({
       )}
 
       <ul className="wf-review-list">
-        {reviews.map((review, index) => (
+        {shown.map((review, index) => (
           <li key={review._id ?? index}>
             <div className="wf-review-head">
               <strong>{nameOf(review)}</strong>
@@ -192,6 +209,16 @@ export function WfReviews({
           </li>
         ))}
       </ul>
+
+      {reviews.length > INITIAL_REVIEWS && !showAll && (
+        <button
+          type="button"
+          className="wf-btn wf-btn-outline wf-btn-block"
+          onClick={() => setShowAll(true)}
+        >
+          Show all {reviews.length} reviews
+        </button>
+      )}
     </>
   );
 }

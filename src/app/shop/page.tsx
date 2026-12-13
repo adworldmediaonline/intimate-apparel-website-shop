@@ -33,18 +33,14 @@ export async function generateMetadata() {
 }
 
 type ShopPageProps = {
-  searchParams?: Promise<{
-    category?: string;
-    subcategory?: string;
-    color?: string;
-    search?: string;
-    collection?: string;
-    sort?: string;
-    page?: string;
-  }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
 const PAGE_SIZE = 12;
+
+function firstParam(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : value)?.trim() ?? '';
+}
 
 /**
  * The page itself: reads the query string, and does nothing else.
@@ -55,15 +51,20 @@ const PAGE_SIZE = 12;
  */
 export default async function ShopPage({ searchParams }: ShopPageProps) {
   const params = await searchParams;
+  const page = Math.floor(Number(firstParam(params?.page)));
+  const collection = firstParam(params?.collection).toLowerCase();
+
+  // The arguments form the cache key. Resolve equivalent inputs before
+  // calling ShopBody so they reuse the same render.
   return (
     <ShopBody
-      page={Math.max(1, Number(params?.page) || 1)}
-      sortKey={params?.sort?.trim() ?? ''}
-      category={params?.category?.trim() ?? ''}
-      subcategory={params?.subcategory?.trim() ?? ''}
-      color={params?.color?.trim() ?? ''}
-      search={params?.search?.trim() ?? ''}
-      collection={params?.collection?.trim() ?? ''}
+      page={Number.isSafeInteger(page) && page > 0 ? page : 1}
+      sortKey={resolveShopSort(firstParam(params?.sort)).key}
+      category={firstParam(params?.category)}
+      subcategory={firstParam(params?.subcategory)}
+      color={firstParam(params?.color)}
+      search={firstParam(params?.search)}
+      collection={/^[a-z0-9-]{1,60}$/.test(collection) ? collection : ''}
     />
   );
 }
@@ -107,7 +108,6 @@ async function ShopBody({
     subcategory,
     color,
     search,
-    collection: collectionParam,
     sort: sortKey,
   };
 
@@ -122,10 +122,7 @@ async function ShopBody({
    * The key is shaped here rather than trusted — it reaches a database query,
    * and the backend rejects a key with no document behind it.
    */
-  const requestedCollection = (params?.collection ?? '').trim().toLowerCase();
-  const collection = /^[a-z0-9-]{1,60}$/.test(requestedCollection)
-    ? requestedCollection
-    : undefined;
+  const collection = collectionParam || undefined;
 
   // Its title and tagline, for the heading and the crumb. Null for the two
   // built-in rows, which have no collection document of their own.

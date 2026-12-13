@@ -14,19 +14,19 @@ export function WfPagination({
 
   return (
     <nav className="wf-pagination" aria-label="Pagination">
-      {page > 1 && <Link href={hrefFor(page - 1)}>‹</Link>}
+      {page > 1 && <Link href={hrefFor(page - 1)} prefetch={false}>‹</Link>}
       {nums.map(n =>
         n === page ? (
           <span className="on" key={n} aria-current="page">
             {n}
           </span>
         ) : (
-          <Link href={hrefFor(n)} key={n}>
+          <Link href={hrefFor(n)} prefetch={false} key={n}>
             {n}
           </Link>
         )
       )}
-      {page < pages && <Link href={hrefFor(page + 1)}>›</Link>}
+      {page < pages && <Link href={hrefFor(page + 1)} prefetch={false}>›</Link>}
     </nav>
   );
 }

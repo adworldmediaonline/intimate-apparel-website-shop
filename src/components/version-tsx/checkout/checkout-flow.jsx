@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { recordCheckoutLead } from '@/lib/record-checkout-lead';
 
 import { AuthDialog } from '@/components/auth/auth-dialog';
 import useCheckoutSubmit from '@/hooks/use-checkout-submit';
@@ -46,9 +47,10 @@ export default function CheckoutFlow({ step }) {
     control,
     watch,
     trigger,
+    getValues,
     paymentSuccessful,
   } = checkoutData;
-  const { cart_products } = useSelector(state => state.cart);
+  const { cart_products, couponCode } = useSelector(state => state.cart);
 
   const index = stepIndex(step);
   /**
@@ -120,6 +122,23 @@ export default function CheckoutFlow({ step }) {
   const continueFromBilling = async () => {
     const ok = await trigger();
     if (!ok) return;
+    /**
+     * Record the lead before the payment step.
+     *
+     * Somebody who has typed their name, phone and address and then goes
+     * quiet is exactly who the shop wants to call back, and until now they
+     * left no trace: an attempt was written only once the payment sheet
+     * opened. Keyed on the cart session, so going back and editing the
+     * address updates the one row instead of filling the list with drafts.
+     *
+     * Deliberately not awaited and never allowed to throw — a lead that
+     * cannot be written must not stand between a shopper and paying.
+     */
+    recordCheckoutLead({
+      values: getValues(),
+      cart: cart_products,
+      couponCode,
+    });
     goTo(CHECKOUT_STEPS[2].href);
   };
 

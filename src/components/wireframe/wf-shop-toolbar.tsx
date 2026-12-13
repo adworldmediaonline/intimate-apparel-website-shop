@@ -71,6 +71,7 @@ export function WfShopToolbar({
             <Link
               className={`wf-chip${pendingHref === filter.href ? ' busy' : ''}`}
               href={filter.href}
+              prefetch={false}
               key={filter.label}
               onClick={e => navigate(filter.href, e)}
               aria-busy={pendingHref === filter.href}
@@ -80,6 +81,7 @@ export function WfShopToolbar({
           ))}
           <Link
             href="/shop"
+            prefetch={false}
             className={`wf-clear-all${pendingHref === '/shop' ? ' busy' : ''}`}
             onClick={e => navigate('/shop', e)}
             aria-busy={pendingHref === '/shop'}

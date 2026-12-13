@@ -87,6 +87,7 @@ export function WfFilterSidebar({
             {categories.map(c => (
               <Link
                 href={c.href}
+                prefetch={false}
                 key={c.label}
                 onClick={e => go(c.href, e)}
                 aria-current={c.active ? 'true' : undefined}
@@ -115,6 +116,7 @@ export function WfFilterSidebar({
             {colours.map(c => (
               <Link
                 href={c.href}
+                prefetch={false}
                 key={c.label}
                 onClick={e => go(c.href, e)}
                 aria-pressed={c.active}

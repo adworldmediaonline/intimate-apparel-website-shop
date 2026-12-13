@@ -44,6 +44,8 @@ export async function getPaginatedProductsServer(
       if (value === undefined || value === "" || value === false) return;
       searchParams.append(key, value === true ? "1" : String(value));
     });
+    // Grid adapters use only the count, and still accept older API responses.
+    if (params.slim) searchParams.set("reviewCountOnly", "1");
     const url = `${API_BASE_URL}/api/product/paginated?${searchParams.toString()}`;
     /**
      * Cached for a minute, keyed by the full query string.
