@@ -153,6 +153,9 @@ export async function validateStoreDiscount(
   items: Array<{ productId: string; quantity: number; unitPrice: number; title?: string }>,
   options?: {
     customerEmail?: string;
+    /** Used by first-order-only coupons: a guest is their phone as much as
+     *  their email, and a second email address is easier to come by. */
+    customerPhone?: string;
     customerReferralCode?: string;
     cartTotal?: number;
     shippingCost?: number;
@@ -182,6 +185,9 @@ export async function validateStoreDiscount(
       // forwarded, so the backend had no way to identify a guest.
       ...(options?.customerEmail
         ? { email: options.customerEmail.trim().toLowerCase() }
+        : {}),
+      ...(options?.customerPhone
+        ? { contact: options.customerPhone.replace(/\D/g, '').slice(-10) }
         : {}),
     }),
   });

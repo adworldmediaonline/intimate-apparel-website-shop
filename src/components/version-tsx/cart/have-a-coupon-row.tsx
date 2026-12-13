@@ -3,7 +3,10 @@
 import { useRef, useState } from 'react';
 import { Check, TagIcon, X } from 'lucide-react';
 
+import { useDispatch } from 'react-redux';
+
 import { useAvailableCoupons } from '@/hooks/use-available-coupons';
+import { removeCoupon } from '@/redux/features/cartSlice';
 
 /**
  * "Have a coupon?" — one line until it is clicked, then a box to type a code.
@@ -22,6 +25,7 @@ import { useAvailableCoupons } from '@/hooks/use-available-coupons';
  */
 export function HaveACouponRow() {
   const { apply, applyingCode, appliedCode } = useAvailableCoupons();
+  const dispatch = useDispatch();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,13 +46,28 @@ export function HaveACouponRow() {
     }
   };
 
-  // Already discounted — the summary line shows which code, so this would
-  // only invite replacing a working coupon with a worse one.
+  /**
+   * Applied — with a way back out.
+   *
+   * There was none: the coupon could be put on and never taken off, so a
+   * shopper who applied the wrong code, or wanted to try a better one, had
+   * to empty the cart to escape it. The box to enter another code is still
+   * hidden here on purpose; removing is the way out, and then the box
+   * returns.
+   */
   if (appliedCode) {
     return (
       <p className="flex items-center gap-2 text-sm text-[var(--wf-now)]">
         <Check className="size-4 shrink-0" />
         Coupon <span className="font-mono font-semibold">{appliedCode}</span> applied
+        <button
+          type="button"
+          onClick={() => dispatch(removeCoupon())}
+          className="text-muted-foreground hover:text-destructive ml-auto underline underline-offset-2"
+          aria-label={`Remove coupon ${appliedCode}`}
+        >
+          Remove
+        </button>
       </p>
     );
   }

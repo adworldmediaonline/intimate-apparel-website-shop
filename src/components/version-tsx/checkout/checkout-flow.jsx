@@ -134,11 +134,22 @@ export default function CheckoutFlow({ step }) {
      * Deliberately not awaited and never allowed to throw — a lead that
      * cannot be written must not stand between a shopper and paying.
      */
-    recordCheckoutLead({
-      values: getValues(),
-      cart: cart_products,
-      couponCode,
-    });
+    /**
+     * Guarded, because nothing here may stand between a shopper and paying.
+     *
+     * It already did once: this called getValues(), the checkout hook did not
+     * return it, and the throw left the button dead on the live site. The
+     * lead is worth having; it is not worth a checkout.
+     */
+    try {
+      recordCheckoutLead({
+        values: typeof getValues === 'function' ? getValues() : {},
+        cart: cart_products,
+        couponCode,
+      });
+    } catch {
+      // Nothing to do, and nothing the shopper should ever see.
+    }
     goTo(CHECKOUT_STEPS[2].href);
   };
 

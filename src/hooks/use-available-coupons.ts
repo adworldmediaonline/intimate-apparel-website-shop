@@ -47,6 +47,24 @@ type CartState = { cart_products: CartProduct[]; couponCode: string | null };
  * Coupons below their minimum spend are listed but not applicable — telling
  * a shopper "spend ₹200 more for 10% off" is worth more than hiding it.
  */
+
+/**
+ * The phone from the checkout form, when the shopper is on it.
+ *
+ * Read from the DOM rather than threaded through: this hook is used by the
+ * cart drawer as well, which has no form and no phone, and the field is the
+ * same one in both of checkout's layouts. Missing is fine — the server then
+ * falls back to the email, exactly as it did before.
+ */
+const checkoutPhone = (): string | null => {
+  if (typeof document === 'undefined') return null;
+  const field = document.querySelector<HTMLInputElement>(
+    'input[name="contactNumber"], input[name="contact"], input[name="phone"], input[type="tel"]'
+  );
+  const digits = String(field?.value ?? '').replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : null;
+};
+
 export function useAvailableCoupons() {
   const dispatch = useDispatch();
   const { data: session } = authClient.useSession();
@@ -141,6 +159,13 @@ export function useAvailableCoupons() {
           cartTotal: subtotal + summary.effectiveShippingCost,
           shippingCost: summary.effectiveShippingCost,
           customerEmail: session?.user?.email ?? undefined,
+          /**
+           * The phone the shopper has already typed into checkout, if they
+           * are on that page. A first-order coupon is checked against both,
+           * because a guest can produce a second email address far more
+           * easily than a second number.
+           */
+          customerPhone: checkoutPhone() ?? undefined,
         });
 
         if (!result.valid) {

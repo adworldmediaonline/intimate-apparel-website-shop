@@ -123,6 +123,9 @@ const useCheckoutSubmit = () => {
     // Lets the multi-step checkout validate the billing fields before
     // moving to payment, without submitting anything.
     trigger,
+    // Read the billing fields without submitting: the step that leaves the
+    // address behind records it as a lead on the way past.
+    getValues,
     formState: { errors },
   } = useForm({
     mode: 'onSubmit',
@@ -772,6 +775,7 @@ const useCheckoutSubmit = () => {
     setValue,
     watch,
     trigger,
+    getValues,
     total,
     cartTotal,
     bogo,
