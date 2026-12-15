@@ -34,7 +34,8 @@ export async function getPaginatedProductsServer(
      * for grids - anything rendering the variant picker needs the full shape.
      */
     slim?: boolean;
-  } = {}
+  } = {},
+  { retries = 0 }: { retries?: number } = {}
 ): Promise<PaginatedProductsResponse | null> {
   if (!API_BASE_URL?.trim()) return null;
 
@@ -47,24 +48,25 @@ export async function getPaginatedProductsServer(
     // Grid adapters use only the count, and still accept older API responses.
     if (params.slim) searchParams.set("reviewCountOnly", "1");
     const url = `${API_BASE_URL}/api/product/paginated?${searchParams.toString()}`;
-    /**
-     * Cached for a minute, keyed by the full query string.
-     *
-     * Filtering is a server round-trip per click, and `no-store` made every
-     * one of them a fresh database read - toggling a colour off and on again,
-     * or pressing back, paid the full cost twice. A minute is short enough that
-     * a price or stock edit shows up promptly and long enough that browsing
-     * feels instant.
-     */
-    const response = await fetch(url, {
-      // A day. Safe because every product mutation in the admin busts the
-      // `products` tag (see revalidateProductPages), so an edit shows up at
-      // once rather than waiting for this window to run out.
+    const request = () => fetch(url, {
+      // Retry only the default shop's prerender. A signal skips React's
+      // per-render memoization so a retry can get a fresh response.
+      signal: retries ? AbortSignal.timeout(8000) : undefined,
       next: {
         revalidate: 86400,
         tags: params.homeRow ? ["products", "home-rows"] : ["products"],
       },
     });
+    let response = await request().catch(error => {
+      if (!retries) throw error;
+      return null;
+    });
+    for (let attempt = 0; attempt < retries && (!response || response.status >= 500); attempt++) {
+      await response?.body?.cancel();
+      await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+      response = await request().catch(() => null);
+    }
+    if (!response) return null;
     if (!response.ok) {
       if (response.status !== 400) console.error('Paginated products API status:', response.status);
       return null;

@@ -106,15 +106,18 @@ export async function ShopBody({
     sortOrder: sort.sortOrder,
   };
 
+  const isDefaultShop = page === 1 && sort.key === DEFAULT_SHOP_SORT.key &&
+    !category && !subcategory && !color && !search && !collection;
   const [categories, colourFacet, productsResult] = await Promise.all([
     safe(() => getCategories(), [] as any),
     safe(() => getProductColours(), [] as any),
-    getPaginatedProductsServer({ limit: PAGE_SIZE, page, slim: true, ...filters }),
+    getPaginatedProductsServer(
+      { limit: PAGE_SIZE, page, slim: true, ...filters },
+      { retries: isDefaultShop ? 2 : 0 }
+    ),
   ]);
 
   // If the catalogue is unavailable, keep the last successful prerender.
-  const isDefaultShop = page === 1 && sort.key === DEFAULT_SHOP_SORT.key &&
-    !category && !subcategory && !color && !search && !collection;
   if (!productsResult) {
     if (isDefaultShop) throw new Error('Unable to load the default shop catalogue');
     cacheLife('seconds');
