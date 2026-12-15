@@ -114,22 +114,19 @@ export function WfFilterSidebar({
           </h4>
           <div className="wf-colour-list">
             {colours.map(c => (
-              <Link
-                href={c.href}
-                prefetch={false}
+              <button
+                type="button"
                 key={c.label}
-                onClick={e => go(c.href, e)}
+                onClick={() => {
+                  navigate(c.href);
+                  setIsOpen(false);
+                }}
                 aria-pressed={c.active}
                 aria-busy={pendingHref === c.href}
                 className={`wf-colour-opt${c.active ? ' on' : ''}${
                   pendingHref === c.href ? ' busy' : ''
                 }`}
-                scroll={false}
               >
-                {/* A real box, because colour is multi-select and the dot
-                    alone gave no hint that these stack. Presentational: the
-                    link is what carries the state, and aria-pressed above
-                    already announces it. */}
                 <span className="wf-colour-check" aria-hidden="true">
                   {c.active && (
                     <svg viewBox="0 0 12 10" width="10" height="9" focusable="false">
@@ -151,7 +148,7 @@ export function WfFilterSidebar({
                 />
                 <span className="wf-colour-name">{c.label}</span>
                 {typeof c.count === 'number' && <span className="n">{c.count}</span>}
-              </Link>
+              </button>
             ))}
           </div>
         </div>

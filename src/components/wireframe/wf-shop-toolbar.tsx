@@ -1,22 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
 import { DEFAULT_SHOP_SORT, SHOP_SORTS } from '@/lib/shop-sort';
 import { useFilterNavigation } from '@/hooks/use-filter-navigation';
 
 export function WfShopToolbar({
   count,
+  sortKey,
   activeFilters = [],
 }: {
   count: number;
+  sortKey: string;
   activeFilters?: { label: string; href: string }[];
 }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { navigate, isPending, pendingHref } = useFilterNavigation();
-  const current = searchParams.get('sort') ?? DEFAULT_SHOP_SORT.key;
 
   /**
    * Sorting is a URL change, not local state: the products are rendered on the
@@ -26,7 +26,7 @@ export function WfShopToolbar({
    * another.
    */
   const handleSort = (key: string) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(window.location.search);
     if (key === DEFAULT_SHOP_SORT.key) {
       params.delete('sort');
     } else {
@@ -53,7 +53,7 @@ export function WfShopToolbar({
           </button>
           <select
             aria-label="Sort products"
-            value={current}
+            value={sortKey}
             onChange={event => handleSort(event.target.value)}
           >
             {SHOP_SORTS.map(option => (
@@ -68,16 +68,16 @@ export function WfShopToolbar({
       {activeFilters.length > 0 && (
         <div className="wf-active-filters" aria-busy={isPending}>
           {activeFilters.map(filter => (
-            <Link
+            <button
+              type="button"
               className={`wf-chip${pendingHref === filter.href ? ' busy' : ''}`}
-              href={filter.href}
-              prefetch={false}
               key={filter.label}
-              onClick={e => navigate(filter.href, e)}
+              onClick={() => navigate(filter.href)}
+              aria-label={`Remove ${filter.label}`}
               aria-busy={pendingHref === filter.href}
             >
               {filter.label} <b aria-hidden>×</b>
-            </Link>
+            </button>
           ))}
           <Link
             href="/shop"

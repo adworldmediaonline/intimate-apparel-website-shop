@@ -969,6 +969,8 @@
 }
 .wf-active-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
 .wf-chip {
+  color: inherit;
+  cursor: pointer;
   background: var(--wf-cream-2);
   border: 1px solid var(--wf-line);
   border-radius: 30px;
@@ -1015,6 +1017,9 @@
    from a dot alone, and prints have no colour to show at all. */
 .wf-colour-list { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
 .wf-colour-opt {
+  background: transparent;
+  border: 0;
+  text-align: left;
   display: flex;
   align-items: center;
   gap: 10px;

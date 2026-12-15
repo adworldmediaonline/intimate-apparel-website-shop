@@ -65,7 +65,10 @@ export async function getPaginatedProductsServer(
         tags: params.homeRow ? ["products", "home-rows"] : ["products"],
       },
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      if (response.status !== 400) console.error('Paginated products API status:', response.status);
+      return null;
+    }
     const json = await response.json();
     if (!json?.success || !Array.isArray(json?.data)) return null;
     return {

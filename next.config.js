@@ -16,18 +16,27 @@ const GTM_SERVER_URL = process.env.GTM_SERVER_URL?.trim().replace(/\/+$/, '');
 const nextConfig = {
   /** Public SEO URLs avoid reserved segment names like `robots.txt/` / `sitemap.xml/` folders. */
   async rewrites() {
-    return [
-      { source: '/robots.txt', destination: '/robots' },
-      { source: '/sitemap.xml', destination: '/sitemap' },
-      ...(GTM_SERVER_URL
-        ? [{ source: '/metrics/:path*', destination: `${GTM_SERVER_URL}/metrics/:path*` }]
-        : []),
-    ];
+    return {
+      // Plain and campaign URLs use the prerendered catalogue. Only parameters
+      // that change the grid need the filtered route.
+      beforeFiles: ['category', 'subcategory', 'color', 'search', 'collection', 'sort', 'page']
+        .map(key => ({
+          source: '/shop',
+          has: [{ type: 'query', key, value: '.+' }],
+          destination: '/shop-results',
+        })),
+      afterFiles: [
+        { source: '/robots.txt', destination: '/robots' },
+        { source: '/sitemap.xml', destination: '/sitemap' },
+        ...(GTM_SERVER_URL
+          ? [{ source: '/metrics/:path*', destination: `${GTM_SERVER_URL}/metrics/:path*` }]
+          : []),
+      ],
+    };
   },
 
-  /** No redirects yet. Add this store's own legacy-URL redirects here. */
   async redirects() {
-    return [];
+    return [{ source: '/shop-results', destination: '/shop', permanent: true }];
   },
 
   /**
