@@ -87,6 +87,13 @@ export const ICONS = {
   ),
 } as const;
 
+/**
+ * shop.unwrapher.com takes cash on delivery, so it says so.
+ *
+ * This differs from unwrapher.com's copy of this file, which drops the COD
+ * badge because that storefront does not offer it — the same split as
+ * use-payment-settings.ts, where codEnabled is true here and false there.
+ */
 const DEFAULTS: TrustItem[] = [
   { icon: 'packaging', label: 'Discreet Packaging' },
   { icon: 'dispatch', label: 'Fast Dispatch' },
