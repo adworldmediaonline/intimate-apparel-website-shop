@@ -1,4 +1,7 @@
 'use client';
+
+import { useCurrency } from '@/context/currency-context';
+import { isCheckoutPhoneValid } from '@/lib/checkout-phone';
 import { BRAND_NAME, COMMERCE_COUNTRY, theme } from '@/lib/brand';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -80,6 +83,7 @@ const clearCheckoutSession = () => {
 };
 
 const useCheckoutSubmit = () => {
+  const { currency: paymentCurrency } = useCurrency();
   const { data: session } = authClient.useSession();
 
   const [saveOrder] = useSaveOrderMutation();
@@ -383,8 +387,8 @@ const useCheckoutSubmit = () => {
       return 'Please enter a valid email address';
     }
 
-    if (!/^(?:\+?91|0)?[6-9]\d{9}$/.test(String(data.contactNo || '').replace(/[\s-]/g, ''))) {
-      return 'Please enter a valid 10-digit mobile number';
+    if (!isCheckoutPhoneValid(data.contactNo)) {
+      return 'Enter an Indian mobile number or an international number with country code';
     }
 
     if (
@@ -635,6 +639,7 @@ const useCheckoutSubmit = () => {
 
       const [rzpOrder, loaded] = await Promise.all([
         createRazorpayOrder({
+          currency: partial ? 'INR' : paymentCurrency,
           orderData: partial ? { ...orderInfo, paymentMode: 'partial' } : orderInfo,
         }).unwrap(),
         loadRazorpayCheckout(),

@@ -1,5 +1,7 @@
 'use client';
 
+import { useCurrency } from '@/context/currency-context';
+
 import { CURRENCY_SYMBOL, splitPartialPayment } from '@/lib/brand';
 import { gstBreakdownFromInclusive, CGST_LABEL, SGST_LABEL } from '@/lib/gst';
 import { usePaymentSettings } from '@/hooks/use-payment-settings';
@@ -24,6 +26,7 @@ import CheckoutCouponList from './checkout-coupon-list';
 import { useCheckoutPromoCoupon } from '@/hooks/use-checkout-promo-coupon';
 
 export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
+  const { currency: paymentCurrency, format: formatPayment } = useCurrency();
   const dispatch = useDispatch();
   const [cartDataLoaded, setCartDataLoaded] = useState(false);
 
@@ -434,7 +437,7 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
                   </span>
                   <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Lock className="size-3.5 shrink-0" aria-hidden />
-                    Secured by Razorpay
+                    Secured by Razorpay · International cards accepted · Pay in {paymentCurrency}
                   </p>
                 </div>
               </label>
@@ -538,7 +541,7 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
                 // for a part payment is the advance, not the order total.
                 isPartialSelected
                   ? `Pay Now - ${CURRENCY_SYMBOL}${partialSplit.payNow.toFixed(2)}`
-                  : `${selectedPaymentMethod === 'cod' ? 'Place COD Order' : 'Complete Purchase'} - ${CURRENCY_SYMBOL}${Number(displayFinalTotal).toFixed(2)}`
+                  : `${selectedPaymentMethod === 'cod' ? 'Place COD Order' : 'Complete Purchase'} - ${selectedPaymentMethod === 'razorpay' ? formatPayment(Number(displayFinalTotal)) : CURRENCY_SYMBOL + Number(displayFinalTotal).toFixed(2)}`
               )}
             </button>
           </div>

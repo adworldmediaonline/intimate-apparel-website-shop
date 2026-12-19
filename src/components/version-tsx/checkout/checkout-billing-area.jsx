@@ -1,4 +1,6 @@
 'use client';
+
+import { isCheckoutPhoneValid } from '@/lib/checkout-phone';
 import { authClient } from '@/lib/authClient';
 import { cn } from '@/lib/utils';
 
@@ -235,15 +237,15 @@ const CheckoutBillingArea = ({ register, errors, setValue, control, checkoutData
                 {...register('contactNo', {
                   required: 'Phone number is required!',
                   validate: value =>
-                    /^(?:\+?91|0)?[6-9]\d{9}$/.test(String(value || '').replace(/[\s-]/g, '')) ||
-                    'Enter a valid 10-digit mobile number',
+                    isCheckoutPhoneValid(value) ||
+                    'Enter an Indian mobile number or include your country code',
                 })}
                 name="contactNo"
                 id="contactNo"
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
-                placeholder="10-digit mobile number"
+                placeholder="Mobile number with country code"
                 className={cn(
                   'w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring',
                   errors?.contactNo && 'border-destructive'
