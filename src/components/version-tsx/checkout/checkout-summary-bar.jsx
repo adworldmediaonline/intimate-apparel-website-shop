@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { ChevronDown, ShoppingCart } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { CURRENCY_SYMBOL } from '@/lib/brand';
+import { useCurrency } from '@/context/currency-context';
 import { useCartSummary } from '@/hooks/use-cart-summary';
+import { useBogo } from '@/hooks/use-bogo';
 import CheckoutOrderArea from './checkout-order-area';
 
 /**
@@ -28,15 +30,39 @@ export default function CheckoutSummaryBar({ checkoutData, defaultOpen = false }
     0
   );
 
+  /**
+   * The same currency as the cart lines and the full summary this row
+   * collapses, so opening it does not change the number the shopper read.
+   */
+  const { currency, format } = useCurrency();
   const money = value =>
-    `${CURRENCY_SYMBOL}${(Number(value) || 0).toLocaleString('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
+    currency !== 'INR'
+      ? format(Number(value) || 0)
+      : `${CURRENCY_SYMBOL}${(Number(value) || 0).toLocaleString('en-IN', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}`;
 
+  /**
+   * What they will pay, with the running offer taken off.
+   *
+   * useCartSummary knows nothing about the buy-N-get-M offer — the server
+   * prices that separately — so `displayTotal` is the total *before* it. This
+   * row was therefore quoting a figure Rs.499 above the one the full summary
+   * and the pay button showed, on the same screen. Same arithmetic as
+   * use-checkout-submit's `cartTotal`, which is what the server is asked to
+   * charge; keep the two in step.
+   */
+  const bogo = useBogo();
+  const payable = Math.max(
+    0,
+    (Number(summary.displayTotal) || 0) - (Number(bogo.discount) || 0)
+  );
   // What they would have paid at full price, against what they will pay.
-  const saved = Number(summary.discountAmount) + Number(summary.productLevelSavings || 0);
-  const payable = Number(summary.displayTotal) || 0;
+  const saved =
+    Number(summary.discountAmount) +
+    Number(summary.productLevelSavings || 0) +
+    (Number(bogo.discount) || 0);
   const struck = payable + saved;
 
   return (

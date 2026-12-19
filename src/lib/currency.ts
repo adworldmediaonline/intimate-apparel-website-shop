@@ -1,13 +1,16 @@
 /**
- * Prices in the shopper's own currency. Display only.
+ * Prices in the shopper's own currency.
  *
- * Every order is charged in INR: Razorpay settles in rupees, the GST invoice
- * is in rupees, and the Merchant and Meta feeds report rupees. This converts
- * the shop window so a visitor in Berlin reads a price they can judge —
- * checkout then says, plainly, what they will actually be billed.
+ * Every order is *recorded* in INR: the GST invoice is in rupees, the order
+ * total is in rupees, and the Merchant and Meta feeds report rupees. An
+ * international card is now charged in the shopper's currency, but the
+ * figure it is charged is quoted by the server, from the same stored rate
+ * and margin as this file uses, and the server refuses any payment whose
+ * amount does not match its own quote.
  *
- * Nothing here decides what anybody pays. Keep it that way: the moment a
- * converted figure reaches an order, two systems are pricing the same cart.
+ * So nothing here decides what anybody pays, and it must stay that way: the
+ * moment a number computed in the browser is taken as the charge, two
+ * systems are pricing the same cart and one of them is wrong.
  */
 
 export const BASE_CURRENCY = 'INR';

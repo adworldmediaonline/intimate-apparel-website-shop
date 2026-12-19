@@ -53,6 +53,16 @@ interface CartState {
    * the coupon record, not from this.
    */
   couponWaivesShipping: boolean;
+  /**
+   * True once the basket has been read back out of localStorage.
+   *
+   * The store starts empty and is filled after first paint, so for a few
+   * hundred milliseconds a full cart is indistinguishable from an empty one.
+   * The cart page took that at face value and announced "Your Cart is Empty"
+   * to people who had just added something. Anything that renders an empty
+   * state should wait for this rather than for `cart_products.length`.
+   */
+  hydrated: boolean;
 }
 
 const initialState: CartState = {
@@ -65,6 +75,7 @@ const initialState: CartState = {
   discountAmount: 0,
   isAutoApplied: false,
   couponWaivesShipping: false,
+  hydrated: false,
 };
 
 export const cartSlice = createSlice({
@@ -218,6 +229,8 @@ export const cartSlice = createSlice({
         const fallback = Number((item as { updatedPrice?: number }).updatedPrice ?? item.price ?? 0);
         return { ...item, finalPriceDiscount: fallback };
       });
+      // Read, whether or not it found anything: an empty basket is an answer.
+      state.hydrated = true;
       state.cartMiniOpen = false;
 
       if (shouldShowModal) {

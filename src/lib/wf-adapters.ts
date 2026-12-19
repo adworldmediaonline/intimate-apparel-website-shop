@@ -8,6 +8,7 @@ import type { WfProduct } from '@/components/wireframe/wf-product-card';
 import type { CollectionTile } from '@/components/wireframe/wf-collections-grid';
 import { defaultVariantImages } from '@/lib/product-variants';
 import { sortByCategoryOrder } from '@/lib/category-order';
+import { isOutOfStock } from '@/lib/product-stock';
 
 type Raw = Record<string, any>;
 
@@ -64,8 +65,16 @@ export function toWfProduct(p: Raw): WfProduct | null {
       : (Array.isArray(p.options) && p.options.length > 0) ||
         (Array.isArray(p.productConfigurations) && p.productConfigurations.length > 0);
 
-  const outOfStock =
-    p.status === 'out-of-stock' || (typeof p.quantity === 'number' && p.quantity <= 0);
+  /**
+   * One rule for the card, the product page and the buy bar.
+   *
+   * This used to read the parent's `quantity` alone, which is only the
+   * fallback for options that do not track their own stock — a product whose
+   * every size held 50 and whose parent read 0 was labelled Out of Stock on
+   * the grid. isOutOfStock prefers the server's `inStock`, which the card
+   * projection now carries.
+   */
+  const outOfStock = isOutOfStock(p as Parameters<typeof isOutOfStock>[0]);
 
   return {
     id,

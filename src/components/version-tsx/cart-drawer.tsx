@@ -29,6 +29,7 @@ import { CURRENCY_SYMBOL } from '@/lib/brand';
 import Money from '@/components/version-tsx/money';
 import { ArrowRightIcon } from 'lucide-react';
 import type { CartItemType } from '@/components/version-tsx/cart';
+import { cartSavings } from '@/lib/cart-savings';
 
 type CartDrawerProps = {
   open: boolean;
@@ -44,6 +45,8 @@ export function CartDrawer({ open, onOpenChange }: CartDrawerProps) {
   const { handleIncrement, handleDecrement, handleRemove } = useCartActions();
   // Priced by the server, so the figure here is the figure charged.
   const bogo = useBogo(open);
+  /** Every discount in one figure: product, coupon and the free-item offer. */
+  const savings = cartSavings(summary, bogo.discount);
 
   const items = Array.isArray(cart_products) ? cart_products : [];
   const drawerTotal = Math.max(0, summary.displayTotal - bogo.discount);
@@ -68,15 +71,10 @@ export function CartDrawer({ open, onOpenChange }: CartDrawerProps) {
                   being paid for, so this is the order it is decided in. */}
               <CartCouponRow />
               <HaveACouponRow />
-              {((summary.isAutoApplied && summary.discountAmount > 0 && summary.autoApplyPercent > 0) ||
-                (summary.productLevelSavings > 0 && summary.productLevelPercent > 0)) && (
+              {savings.percent > 0 && (
                 <AutoApplySavingsBanner
-                  percent={
-                    summary.appliedCouponPercentage ??
-                    (summary.productLevelSavings > 0
-                      ? summary.productLevelPercent
-                      : summary.autoApplyPercent)
-                  }
+                  percent={savings.percent}
+                  savedAmount={savings.amount}
                   couponCode={summary.appliedCouponCode ?? summary.couponCode}
                 />
               )}

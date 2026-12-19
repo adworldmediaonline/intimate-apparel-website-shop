@@ -24,6 +24,7 @@ import BogoProgress from '@/components/version-tsx/cart/bogo-progress';
 import BogoCrossSell from '@/components/version-tsx/cart/bogo-cross-sell';
 import CheckoutCouponList from './checkout-coupon-list';
 import { useCheckoutPromoCoupon } from '@/hooks/use-checkout-promo-coupon';
+import { cartSavings } from '@/lib/cart-savings';
 
 export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
   const { currency: paymentCurrency, format: formatPayment } = useCurrency();
@@ -46,6 +47,8 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
 
   const { cart_products, couponCode, discountAmount, isAutoApplied } = useSelector(state => state.cart);
   const summary = useCartSummary();
+  /** Every discount in one figure: product, coupon and the free-item offer. */
+  const savings = cartSavings(summary, bogo.discount);
   /* Active admin coupon for this cart, and the action that applies it. */
   const promo = useCheckoutPromoCoupon();
   const { handleIncrement, handleDecrement, handleRemove } = useCartActions();
@@ -84,6 +87,30 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
     paymentSettings.partialPercent
   );
   const isPartialSelected = selectedPaymentMethod === 'partial';
+
+  /**
+   * Which currency this summary is written in.
+   *
+   * The shopper's own, the same as the cart lines above it and the shop
+   * window they came from — and, for a Razorpay payment, the currency the
+   * card is actually charged in.
+   *
+   * The two amounts a courier collects in cash — the part payment's balance
+   * and cash on delivery — stay in rupees wherever they appear, because
+   * those are handed over in India in rupees. The order value in rupees sits
+   * under the total for the same reason: the invoice, the confirmation email
+   * and any refund are all in rupees.
+   *
+   * Conversion is display only on both sides of the wire. The server quotes
+   * the charge itself from the same stored rate and margin, and refuses a
+   * payment whose amount does not match its own quote.
+   */
+  const converted = paymentCurrency !== 'INR';
+  const money = value =>
+    converted
+      ? formatPayment(Number(value) || 0)
+      : `${CURRENCY_SYMBOL}${(Number(value) || 0).toFixed(2)}`;
+  const rupees = value => `${CURRENCY_SYMBOL}${(Number(value) || 0).toFixed(2)}`;
 
   // The default selection is Razorpay. If an admin has switched that method
   // off, nothing would be selected and the submit would go down a disabled
@@ -205,17 +232,11 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
           </h3>
 
           <div className="space-y-1.5 md:space-y-3">
-            {((summary.isAutoApplied && summary.discountAmount > 0 && summary.autoApplyPercent > 0) ||
-                (summary.productLevelSavings > 0 && summary.productLevelPercent > 0)) && (
+            {savings.percent > 0 && (
               <AutoApplySavingsBanner
-                percent={
-                  summary.appliedCouponPercentage ??
-                  (summary.productLevelSavings > 0
-                    ? summary.productLevelPercent
-                    : summary.autoApplyPercent)
-                }
+                percent={savings.percent}
+                savedAmount={savings.amount}
                 couponCode={summary.appliedCouponCode ?? summary.couponCode}
-                savedAmount={summary.discountAmount}
               />
             )}
 
@@ -229,7 +250,7 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Subtotal</span>
               <span className="font-medium text-foreground">
-                {CURRENCY_SYMBOL}{(Number(summary.subtotal) || 0).toFixed(2)}
+                {money(summary.subtotal)}
               </span>
             </div>
 
@@ -245,7 +266,7 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
               ) : (
                 <div className="flex items-center justify-between text-green-600 dark:text-green-400">
                   <span>Discount ({displayCouponCode})</span>
-                  <span className="font-medium">-{CURRENCY_SYMBOL}{discountAmount.toFixed(2)}</span>
+                  <span className="font-medium">-{money(discountAmount)}</span>
                 </div>
               ))}
 
@@ -253,7 +274,7 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
               <div className="flex items-center justify-between text-green-600 dark:text-green-400">
                 <span>{bogo.offer?.name ?? 'Offer'}</span>
                 <span className="font-medium">
-                  -{CURRENCY_SYMBOL}{Number(bogo.discount).toFixed(2)}
+                  -{money(bogo.discount)}
                 </span>
               </div>
             )}
@@ -269,7 +290,7 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
                   )}
                 </span>
                 <span className="font-medium text-foreground">
-                  {CURRENCY_SYMBOL}{summary.effectiveShippingCost.toFixed(2)}
+                  {money(summary.effectiveShippingCost)}
                 </span>
               </div>
             )}
@@ -293,7 +314,7 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Tax (estimated)</span>
                   <span className="font-medium text-foreground">
-                    {CURRENCY_SYMBOL}{Number(taxAmountDollars).toFixed(2)}
+                    {money(taxAmountDollars)}
                   </span>
                 </div>
               ) : (
@@ -311,9 +332,21 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
             <div className="flex items-center justify-between">
               <span className="text-base md:text-lg font-semibold text-foreground">Total</span>
               <span className="text-base md:text-lg font-semibold text-foreground">
-                {CURRENCY_SYMBOL}{Number(displayFinalTotal).toFixed(2)}
+                {money(displayFinalTotal)}
               </span>
             </div>
+
+            {converted && (
+              /* The order itself, the invoice and any refund are in rupees;
+                 the card is charged the figure above. Saying both keeps the
+                 confirmation email, which is in rupees, from reading like a
+                 different order. */
+              <p className="mt-1 text-xs text-muted-foreground">
+                {selectedPaymentMethod === 'razorpay'
+                  ? `Card charged in ${paymentCurrency} · order value ${rupees(displayFinalTotal)}`
+                  : `Order value ${rupees(displayFinalTotal)}, collected in rupees`}
+              </p>
+            )}
 
             {/* Prices include GST, so this explains the total rather than
                 adding to it. Collapsed by default: most shoppers want the
@@ -343,19 +376,19 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
                     <div className="flex justify-between">
                       <dt className="text-muted-foreground">Base Price</dt>
                       <dd className="font-medium text-foreground">
-                        {CURRENCY_SYMBOL}{gstBreakdown.basePrice.toFixed(2)}
+                        {money(gstBreakdown.basePrice)}
                       </dd>
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-muted-foreground">{CGST_LABEL}</dt>
                       <dd className="font-medium text-foreground">
-                        {CURRENCY_SYMBOL}{gstBreakdown.cgst.toFixed(2)}
+                        {money(gstBreakdown.cgst)}
                       </dd>
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-muted-foreground">{SGST_LABEL}</dt>
                       <dd className="font-medium text-foreground">
-                        {CURRENCY_SYMBOL}{gstBreakdown.sgst.toFixed(2)}
+                        {money(gstBreakdown.sgst)}
                       </dd>
                     </div>
                   </dl>
@@ -437,7 +470,9 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
                   </span>
                   <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Lock className="size-3.5 shrink-0" aria-hidden />
-                    Secured by Razorpay · International cards accepted · Pay in {paymentCurrency}
+                    Secured by Razorpay
+                    {paymentCurrency !== 'INR' &&
+                      ` · International cards accepted · charged in ${paymentCurrency}`}
                   </p>
                 </div>
               </label>
@@ -541,7 +576,7 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
                 // for a part payment is the advance, not the order total.
                 isPartialSelected
                   ? `Pay Now - ${CURRENCY_SYMBOL}${partialSplit.payNow.toFixed(2)}`
-                  : `${selectedPaymentMethod === 'cod' ? 'Place COD Order' : 'Complete Purchase'} - ${selectedPaymentMethod === 'razorpay' ? formatPayment(Number(displayFinalTotal)) : CURRENCY_SYMBOL + Number(displayFinalTotal).toFixed(2)}`
+                  : `${selectedPaymentMethod === 'cod' ? 'Place COD Order' : 'Complete Purchase'} - ${selectedPaymentMethod === 'cod' ? rupees(displayFinalTotal) : money(displayFinalTotal)}`
               )}
             </button>
           </div>

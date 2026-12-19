@@ -674,7 +674,18 @@ export function WfPdpBuyBox({
         onClose={() => setDeliveryOpen(false)}
       />
 
-      {stickyTitle && (
+      {/*
+        Nothing to buy, nothing to float.
+
+        The bar used to appear on a sold-out product with both buttons greyed
+        out — a permanent strip across the bottom of the page offering an
+        action that cannot be taken, and on a phone it covers the one thing
+        that page is still good for, which is reading about the product and
+        choosing another. `selectionUnavailable` is deliberately NOT part of
+        this: picking a sold-out size should grey the buttons, not make the
+        bar vanish under the shopper's thumb.
+      */}
+      {stickyTitle && !outOfStock && (
         <WfStickyBuy
           product={product}
           title={stickyTitle}

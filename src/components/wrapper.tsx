@@ -61,8 +61,10 @@ const Wrapper = ({ children }: WrapperProps) => {
 
   return (
     <AddToCartAnimationProvider>
-      {/* Prices settle to the shopper's currency here. Display only — the
-          order is billed in rupees, and checkout says so. */}
+      {/* Prices settle to the shopper's currency here. An international card
+          is charged in that currency too, at a figure the server quotes from
+          the same rate — nothing computed in here is ever the charge. The
+          order, the invoice and any refund stay in rupees. */}
       <CurrencyProvider>
         <div id="wrapper">
           {children}

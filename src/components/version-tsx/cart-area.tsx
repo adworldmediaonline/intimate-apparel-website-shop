@@ -40,7 +40,7 @@ import {
 type RootState = ReturnType<typeof store.getState>;
 
 export default function CartArea() {
-  const { cart_products } = useSelector((state: RootState) => state.cart);
+  const { cart_products, hydrated } = useSelector((state: RootState) => state.cart);
   const dispatch = useDispatch();
   const [isClearDialogOpen, setIsClearDialogOpen] = useState(false);
   const { handleIncrement, handleDecrement, handleRemove } = useCartActions();
@@ -70,7 +70,27 @@ export default function CartArea() {
       </div>
 
       <div className="bg-card rounded-lg shadow-sm p-4 md:p-6">
-        {items.length === 0 ? (
+        {!hydrated ? (
+          /*
+            The basket is read out of localStorage after first paint, so an
+            unhydrated store looks exactly like an empty one. This page used
+            to take that at face value and flash "Your Cart is Empty" at
+            people who had items — the worst possible thing to tell someone
+            on their way to paying. Hold the shape of the page until the
+            store has actually answered.
+          */
+          <div
+            className="flex flex-col items-center justify-center py-20 h-[400px]"
+            aria-busy="true"
+          >
+            <div className="w-full max-w-md space-y-3">
+              <div className="h-6 w-40 animate-pulse rounded bg-muted" />
+              <div className="h-20 w-full animate-pulse rounded-lg bg-muted" />
+              <div className="h-20 w-full animate-pulse rounded-lg bg-muted" />
+            </div>
+            <span className="sr-only">Loading your cart</span>
+          </div>
+        ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 h-[400px]">
             <CartEmptyState
               browseHref="/shop"

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCartSummary } from '@/hooks/use-cart-summary';
 import { useBogo } from '@/hooks/use-bogo';
+import { cartSavings } from '@/lib/cart-savings';
 import {
   OrderSummaryCard,
   AutoApplySavingsBanner,
@@ -13,6 +14,8 @@ export default function CartCheckout() {
   // Same offer the drawer and checkout price. Left out here, this card was
   // the one page quoting a total the backend would not charge.
   const bogo = useBogo();
+  /** Every discount in one figure: product, coupon and the free-item offer. */
+  const savings = cartSavings(summary, bogo.discount);
 
   return (
     <div className="rounded-lg border bg-card p-4 shadow-sm md:p-6">
@@ -20,16 +23,11 @@ export default function CartCheckout() {
         <h3 className="text-xl font-bold">Order Summary</h3>
       </div>
 
-      {((summary.isAutoApplied && summary.discountAmount > 0 && summary.autoApplyPercent > 0) ||
-        (summary.productLevelSavings > 0 && summary.productLevelPercent > 0)) && (
+      {savings.percent > 0 && (
         <div className="mb-4">
           <AutoApplySavingsBanner
-            percent={
-              summary.appliedCouponPercentage ??
-              (summary.productLevelSavings > 0
-                ? summary.productLevelPercent
-                : summary.autoApplyPercent)
-            }
+            percent={savings.percent}
+            savedAmount={savings.amount}
             couponCode={summary.appliedCouponCode ?? summary.couponCode}
           />
         </div>

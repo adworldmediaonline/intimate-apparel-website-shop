@@ -1,12 +1,66 @@
 /**
- * Quantity-only stock logic.
- * Out of stock = quantity is 0 or undefined. Single source of truth for purchase blocking.
+ * Whether a product can be bought at all. Single source of truth for
+ * purchase blocking.
+ *
+ * `quantity` on the product is NOT that answer on its own. For a product
+ * with configuration groups it is only the fallback for options that do not
+ * track their own stock — so a product whose every size holds 50, with 0 on
+ * the parent, read as sold out on the grid, on its own page, and in the
+ * sticky buy bar, while the sizes underneath were all selectable.
+ *
+ * The order of the checks matters:
+ *
+ * 1. `inStock` from the server, which is the same rule applied by
+ *    isProductSellable when the product was saved. A card carries this and
+ *    nothing else it would need to work it out.
+ * 2. Otherwise the groups, if the response has them: every group must offer
+ *    something a shopper can pick.
+ * 3. Otherwise the plain quantity, which is right for a product with no
+ *    options and is what this function always did.
  */
 
-export function isOutOfStock(
-  product: { quantity?: number | null } | null | undefined
-): boolean {
-  return (Number(product?.quantity) ?? 0) <= 0;
+/**
+ * The index signature on an option is load-bearing, not decoration.
+ *
+ * Without it StockOption is a "weak type" — every property optional — and
+ * TypeScript refuses any option shape declaring none of them. The catalogue's
+ * own option types were written before options tracked stock, so they
+ * declare name, price and isSelected and nothing here; the signature is what
+ * lets them through. StockProduct needs no such escape hatch: every shape
+ * passed to this function already has `quantity`.
+ */
+type StockOption = {
+  quantity?: number | null;
+  isPaused?: boolean;
+  isHidden?: boolean;
+  [key: string]: unknown;
+};
+
+type StockProduct = {
+  quantity?: number | null;
+  inStock?: boolean | null;
+  status?: string | null;
+  productConfigurations?: { options?: StockOption[] }[] | null;
+};
+
+export function isOutOfStock(product: StockProduct | null | undefined): boolean {
+  if (product?.status === 'out-of-stock' || product?.status === 'discontinued') return true;
+  if (typeof product?.inStock === 'boolean') return !product.inStock;
+
+  const groups = product?.productConfigurations;
+  if (Array.isArray(groups) && groups.length > 0) {
+    const groupHasStock = (group: { options?: StockOption[] }) =>
+      (group.options ?? []).some(option => {
+        if (option?.isHidden || option?.isPaused) return false;
+        // A null quantity means this option does not track stock of its own,
+        // and falls back to the product's — same as the server's rule.
+        const quantity = option?.quantity == null ? product?.quantity : option.quantity;
+        return (Number(quantity) || 0) > 0;
+      });
+    return !groups.every(groupHasStock);
+  }
+
+  return (Number(product?.quantity) || 0) <= 0;
 }
 
 /**

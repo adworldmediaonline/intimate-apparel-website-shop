@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDispatch } from 'react-redux';
 
-import { CURRENCY_SYMBOL } from '@/lib/brand';
 import { add_cart_product, initialOrderQuantity } from '@/redux/features/cartSlice';
+import { useCurrency } from '@/context/currency-context';
 
 /** Slides in once the main buy button has scrolled out of view. */
 export function WfStickyBuy({
@@ -33,6 +33,7 @@ export function WfStickyBuy({
   onBuyNow?: () => void;
 }) {
   const [show, setShow] = useState(false);
+  const { format } = useCurrency();
   const dispatch = useDispatch();
   const router = useRouter();
 
@@ -83,8 +84,10 @@ export function WfStickyBuy({
         <div className="si-info">
           <b>{title}</b>
           <span>
-            {CURRENCY_SYMBOL}
-            {price}
+            {/* The grid, the buybox and the cart all price in the shopper's
+                currency; this strip was the one place still quoting rupees
+                with a dollar price directly above it. */}
+            {format(Number(price) || 0)}
             {variantLabel ? ` · ${variantLabel}` : ''}
           </span>
         </div>
