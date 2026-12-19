@@ -1,3 +1,4 @@
+import CurrencySwitcher from './currency-switcher';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { PRIMARY_LINKS } from '@/appdata/navigation';
@@ -89,6 +90,7 @@ export default async function HeaderV2() {
                 </Suspense>
               </div>
             </div>
+            <CurrencySwitcher className="block pb-2 text-right sm:hidden" />
           </div>
         </header>
       </div>
