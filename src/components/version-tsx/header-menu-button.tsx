@@ -8,13 +8,15 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { ChevronRight, Heart, Menu, ShoppingCart } from 'lucide-react';
+import { ChevronRight, Heart, LogIn, Menu, ShoppingCart, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as React from 'react';
 import type { CategoryItem } from '@/lib/server-data';
 import { API_ENDPOINT } from '@/server/api-endpoint';
 import { buildParentList } from './shop-menu-mega-content-no-images';
+import { AuthDialog } from '@/components/auth/auth-dialog';
+import { authClient } from '@/lib/authClient';
 
 export interface HeaderMenuButtonProps {
   links: { href: string; label: string }[];
@@ -45,6 +47,8 @@ export function HeaderMenuButton({
   categories = [],
 }: HeaderMenuButtonProps): React.ReactElement {
   const [open, setOpen] = React.useState(false);
+  const [authOpen, setAuthOpen] = React.useState(false);
+  const { data: session } = authClient.useSession();
   const [clientCategories, setClientCategories] = React.useState<
     CategoryItem[]
   >([]);
@@ -93,7 +97,8 @@ export function HeaderMenuButton({
   );
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <>
+      <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button
           variant="ghost"
@@ -204,11 +209,42 @@ export function HeaderMenuButton({
                   Wishlist
                 </Link>
               </li>
+              {/* Signing in is a dialog, not a page — the same one the header's
+                  person icon opens. On a phone that icon is small and easy to
+                  miss, and this drawer is where someone goes looking. */}
+              <li>
+                {session ? (
+                  <Link
+                    href="/profile"
+                    onClick={handleLinkClick}
+                    className="flex items-center gap-3 rounded-lg px-3 py-3 text-base font-medium text-foreground hover:bg-accent"
+                  >
+                    <User className="h-4 w-4" />
+                    My Account
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      setAuthOpen(true);
+                    }}
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-base font-medium text-foreground hover:bg-accent"
+                  >
+                    <LogIn className="h-4 w-4" />
+                    Sign in / Create an account
+                  </button>
+                )}
+              </li>
             </ul>
           </div>
         </nav>
       </SheetContent>
-    </Sheet>
+      </Sheet>
+      {/* Outside the Sheet: the drawer closes as the dialog opens, and a
+          dialog unmounted mid-animation never appears. */}
+      <AuthDialog open={authOpen} onOpenChange={setAuthOpen} />
+    </>
   );
 }
 
