@@ -87,12 +87,14 @@ export default async function HomePage() {
     // ever saw the first category or two, which is why New Arrivals came out
     // as four variations of the same thing. `slim` keeps the bigger fetch
     // cheap — the cards here only need the card shape.
-    safe(() => getPaginatedProductsServer({ limit: 100, page: 1, slim: true }), null),
+    getPaginatedProductsServer({ limit: 100, page: 1, slim: true }, { retries: 2 }),
     safe(() => getCategoriesShow(), []),
     safe(() => getActiveBanners(), []),
-    safe(() => getHomeRows(), {}),
+    getHomeRows(),
     safe(() => getCollections(), []),
   ]);
+
+  if (!products) throw new Error('Homepage catalogue is temporarily unavailable');
 
   const list = Array.isArray(products) ? products : (products?.data ?? []);
   const catList = Array.isArray(categories) ? categories : (categories?.result ?? categories?.data ?? []);

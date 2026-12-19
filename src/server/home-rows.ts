@@ -15,13 +15,7 @@ export type HomeRows = {
   'new-arrivals'?: HomeRow;
 };
 
-/**
- * The hand-picked home rows.
- *
- * Returns an empty object on any failure, which the page reads as "not
- * curated" and falls back to the catalogue — a row the admin has not
- * touched, or an unreachable backend, both leave the home page as it was.
- */
+/** Failed requests propagate so cached homepages retain their last successful content. */
 export const getHomeRows = cache(async (): Promise<HomeRows> => {
   'use cache';
   cacheLife('days');
@@ -33,6 +27,6 @@ export const getHomeRows = cache(async (): Promise<HomeRows> => {
     return (body?.data ?? {}) as HomeRows;
   } catch (error) {
     console.error('Error fetching home rows:', error);
-    return {};
+    throw error;
   }
 });
