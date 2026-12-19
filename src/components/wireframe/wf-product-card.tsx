@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { CURRENCY_SYMBOL } from '@/lib/brand';
+import Money from '@/components/version-tsx/money';
 import { cloudinarySrcSet, cloudinaryVariant } from '@/lib/product-image';
 import { add_cart_product, initialOrderQuantity } from '@/redux/features/cartSlice';
 import { add_to_wishlist } from '@/redux/features/wishlist-slice';
@@ -136,15 +136,16 @@ export function WfProductCard({
           </div>
         )}
         <div className="wf-price-row">
+          {/* Rupees in, the shopper's currency out. The HTML ships rupees so
+              this page stays cached; the price settles once the currency is
+              known. See context/currency-context.tsx. */}
           <span className="wf-price">
-            {CURRENCY_SYMBOL}
-            {money(product.price)}
+            <Money inr={product.price} />
           </span>
           {discount > 0 && (
             <>
               <span className="wf-price-old">
-                {CURRENCY_SYMBOL}
-                {money(product.markedPrice!)}
+                <Money inr={product.markedPrice!} />
               </span>
               <span className="wf-price-off">Save {discount}%</span>
             </>

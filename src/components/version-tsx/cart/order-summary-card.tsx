@@ -1,6 +1,8 @@
 'use client';
 
 import { CURRENCY_SYMBOL } from '@/lib/brand';
+import Money from '@/components/version-tsx/money';
+import { useCurrency } from '@/context/currency-context';
 
 export interface OrderSummaryCardProps {
   subtotal: number;
@@ -43,6 +45,7 @@ export function OrderSummaryCard({
   bogoLabel,
   hideTotal = false,
 }: OrderSummaryCardProps) {
+  const { format } = useCurrency();
   const isSidebar = variant === 'sidebar';
   const displayCouponCode = couponCode?.startsWith('checkout-promo:')
     ? null
@@ -61,7 +64,7 @@ export function OrderSummaryCard({
       <div className={lineItemClass}>
         <span className={labelClass}>Subtotal</span>
         <span className={valueClass}>
-          {currencySymbol}{subtotal.toFixed(2)}
+          <Money inr={subtotal} />
         </span>
       </div>
       {discountAmount > 0 && !isAutoApplied && (
@@ -70,7 +73,7 @@ export function OrderSummaryCard({
             Discount{displayCouponCode ? ` (${displayCouponCode})` : ''}
           </span>
           <span className="text-sm font-normal tabular-nums">
-            -{currencySymbol}{discountAmount.toFixed(2)}
+            -<Money inr={discountAmount} />
           </span>
         </div>
       )}
@@ -78,7 +81,7 @@ export function OrderSummaryCard({
         <div className={`${lineItemClass} text-[var(--wf-now)]`}>
           <span className="text-sm font-normal">{bogoLabel || 'Offer'}</span>
           <span className="text-sm font-normal tabular-nums">
-            -{currencySymbol}{bogoDiscount.toFixed(2)}
+            -<Money inr={bogoDiscount} />
           </span>
         </div>
       )}
@@ -93,7 +96,7 @@ export function OrderSummaryCard({
             )}
           </span>
           <span className={valueClass}>
-            {currencySymbol}{effectiveShippingCost.toFixed(2)}
+            <Money inr={effectiveShippingCost} />
           </span>
         </div>
       )}
@@ -107,7 +110,9 @@ export function OrderSummaryCard({
   );
 
   const totalLabel = 'Total';
-  const totalAmountFormatted = `${currencySymbol}${displayTotal.toFixed(2)}`;
+  /* The shopper's currency, like every other line here. Display only —
+     checkout bills in rupees and says so. */
+  const totalAmountFormatted = format(displayTotal);
 
   const totalSection = isSidebar ? (
     <>

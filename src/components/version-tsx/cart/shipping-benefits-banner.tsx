@@ -4,6 +4,7 @@ import { CheckCircle2Icon, GiftIcon, TruckIcon } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { CURRENCY_SYMBOL } from '@/lib/brand';
+import Money from '@/components/version-tsx/money';
 
 export interface ShippingBenefitsBannerProps {
   /** When true, order qualifies for free shipping */
@@ -93,7 +94,7 @@ export function ShippingBenefitsBanner({
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <p className={cn('font-semibold', isFeatureDesign && 'text-base')}>
-              Add {currencySymbol}{roundedGap} more to unlock FREE Shipping!
+              Add <Money inr={roundedGap} /> more to unlock FREE Shipping!
             </p>
             <p className="text-muted-foreground text-sm">
               {shippingDiscountPercent}% off shipping is already applied.
@@ -149,7 +150,7 @@ export function ShippingBenefitsBanner({
             {isFeatureDesign ? 'Free shipping + free T-shirt' : getProgressHeadline(progressPercent)}
           </p>
           <p className="text-muted-foreground text-sm">
-            Add {currencySymbol}{roundedGap} more to unlock FREE Shipping!
+            Add <Money inr={roundedGap} /> more to unlock FREE Shipping!
           </p>
           {isFeatureDesign ? (
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--wf-brand)]/12">

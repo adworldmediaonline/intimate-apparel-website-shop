@@ -170,16 +170,6 @@ export function HeaderMenuButton({
                     </Link>
                   </li>
                 ))}
-                <li role="listitem" className="pt-3">
-                  <Link
-                    href="/shop"
-                    onClick={handleCategorySectionClick}
-                    className="flex min-h-[44px] items-center gap-2 text-sm font-semibold text-primary transition-colors hover:underline"
-                  >
-                    Shop all
-                    <ChevronRight className="size-4 shrink-0" aria-hidden />
-                  </Link>
-                </li>
               </ul>
             ) : (
               <div className="space-y-2 py-4" aria-hidden>

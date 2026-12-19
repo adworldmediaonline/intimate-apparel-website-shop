@@ -26,6 +26,7 @@ import HaveACouponRow from '@/components/version-tsx/cart/have-a-coupon-row';
 import BogoProgress from '@/components/version-tsx/cart/bogo-progress';
 import { useBogo } from '@/hooks/use-bogo';
 import { CURRENCY_SYMBOL } from '@/lib/brand';
+import Money from '@/components/version-tsx/money';
 import { ArrowRightIcon } from 'lucide-react';
 import type { CartItemType } from '@/components/version-tsx/cart';
 
@@ -128,8 +129,7 @@ export function CartDrawer({ open, onOpenChange }: CartDrawerProps) {
             <div className="flex w-full items-center justify-between">
               <span className="text-base font-bold text-foreground">Total</span>
               <span className="text-lg font-bold tabular-nums text-foreground">
-                {CURRENCY_SYMBOL}
-                {drawerTotal.toFixed(2)}
+                <Money inr={drawerTotal.toFixed(2)} />
               </span>
             </div>
 

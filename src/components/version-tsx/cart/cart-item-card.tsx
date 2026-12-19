@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { CURRENCY_SYMBOL } from '@/lib/brand';
+import Money from '@/components/version-tsx/money';
 import Link from 'next/link';
 import { CldImage } from 'next-cloudinary';
 import { Button } from '@/components/ui/button';
@@ -158,8 +159,7 @@ export function CartItemCard({
         </button>
         {item.selectedOption && (
           <p className="text-muted-foreground mt-0.5 text-xs">
-            {item.selectedOption.title} (+{CURRENCY_SYMBOL}
-            {Number(item.selectedOption.price).toFixed(2)})
+            {item.selectedOption.title} (+<Money inr={Number(item.selectedOption.price).toFixed(2)} />)
           </p>
         )}
         {/* Every chosen option on one line — "Maroon · M" rather than a
@@ -236,13 +236,13 @@ export function CartItemCard({
             wholeLineFree ? 'text-muted-foreground line-through' : 'text-foreground'
           }`}
         >
-          {CURRENCY_SYMBOL}{wholeLineFree ? lineTotal : payableLabel}
+          <Money inr={wholeLineFree ? lineTotal : payableLabel} />
         </span>
         {/* Only when part of the line is free: the full total, struck, so the
             saving on this line is visible without doing the subtraction. */}
         {freeUnits > 0 && !wholeLineFree && (
           <span className="text-muted-foreground block text-xs tabular-nums line-through">
-            {CURRENCY_SYMBOL}{lineTotal}
+            <Money inr={lineTotal} />
           </span>
         )}
         {/* The MRP struck through. The percentage is deliberately not
@@ -257,7 +257,7 @@ export function CartItemCard({
             news; the MRP is still shown on every other line. */}
         {markedLineTotal && !(freeUnits > 0 && !wholeLineFree) && (
           <span className="text-muted-foreground block text-xs tabular-nums line-through">
-            {CURRENCY_SYMBOL}{markedLineTotal}
+            <Money inr={markedLineTotal} />
           </span>
         )}
       </div>

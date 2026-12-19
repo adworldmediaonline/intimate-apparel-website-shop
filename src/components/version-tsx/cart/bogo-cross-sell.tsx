@@ -1,6 +1,7 @@
 'use client';
 
 import { CURRENCY_SYMBOL } from '@/lib/brand';
+import Money from '@/components/version-tsx/money';
 import { cloudinaryVariant } from '@/lib/product-image';
 import { add_cart_product, initialOrderQuantity } from '@/redux/features/cartSlice';
 import { useGetOfferCrossSellQuery } from '@/redux/features/offerApi';
@@ -137,8 +138,7 @@ export function BogoCrossSell({
                 {p.title}
               </p>
               <p className="text-xs font-bold text-[var(--wf-now)]">
-                {CURRENCY_SYMBOL}
-                {money(price)}
+                <Money inr={money(price)} />
               </p>
               {needsOptions(p) ? (
                 <a

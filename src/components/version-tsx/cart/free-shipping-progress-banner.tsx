@@ -3,6 +3,7 @@
 import { TruckIcon } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { CURRENCY_SYMBOL } from '@/lib/brand';
+import Money from '@/components/version-tsx/money';
 
 export interface FreeShippingProgressBannerProps {
   progressPercent: number;
@@ -32,7 +33,7 @@ export function FreeShippingProgressBanner({
             {getProgressMessage(progressPercent)}
           </p>
           <p className="text-muted-foreground mt-0.5 text-sm">
-            Add {currencySymbol}{gapToFreeShipping} more for free shipping
+            Add <Money inr={gapToFreeShipping} /> more for free shipping
           </p>
         </div>
       </div>

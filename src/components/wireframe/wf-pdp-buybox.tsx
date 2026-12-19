@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDispatch } from 'react-redux';
 
-import { CURRENCY_SYMBOL } from '@/lib/brand';
+import Money from '@/components/version-tsx/money';
 import { getDeliveryEstimate } from '@/lib/store-api';
 import {
   toAnalyticsItem,
@@ -379,14 +379,12 @@ export function WfPdpBuyBox({
     <>
       <div className="wf-pdp-price">
         <span className="now">
-          {CURRENCY_SYMBOL}
-          {activePrice}
+          <Money inr={activePrice} />
         </span>
         {discount > 0 && (
           <>
             <span className="was">
-              {CURRENCY_SYMBOL}
-              {activeMarkedPrice}
+              <Money inr={activeMarkedPrice} />
             </span>
             <span className="off">Save {discount}%</span>
           </>

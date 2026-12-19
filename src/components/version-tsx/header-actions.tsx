@@ -19,6 +19,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { CartDrawer } from './cart-drawer';
+import CurrencySwitcher from './currency-switcher';
 
 export function HeaderActions(): React.ReactElement {
   const router = useRouter();
@@ -64,6 +65,8 @@ export function HeaderActions(): React.ReactElement {
    */
   return (
     <div className="flex items-center gap-1.5 md:gap-2">
+        {/* Only appears when more than one currency is on offer. */}
+        <CurrencySwitcher className="hidden sm:block" />
         <button
           aria-label={quantity > 0 ? `Cart, ${quantity} item${quantity === 1 ? '' : 's'}` : 'Cart'}
           className="relative inline-flex h-8 w-8 md:h-9 md:w-9 items-center justify-center rounded-full bg-[var(--wf-brand)] text-[var(--wf-cream)] hover:bg-[var(--wf-deep)]"

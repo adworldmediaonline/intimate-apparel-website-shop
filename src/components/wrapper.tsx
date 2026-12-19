@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
 
 import { AddToCartAnimationProvider } from '@/context/add-to-cart-animation-context';
+import { CurrencyProvider } from '@/context/currency-context';
 import CartConfirmationModal from '@/components/modals/cart-confirmation-modal';
 import { useCouponAutoApply } from '@/hooks/use-coupon-auto-apply';
 import { useCouponRevalidation } from '@/hooks/use-coupon-revalidation';
@@ -60,10 +61,14 @@ const Wrapper = ({ children }: WrapperProps) => {
 
   return (
     <AddToCartAnimationProvider>
-      <div id="wrapper">
-        {children}
-        <CartConfirmationModal />
-      </div>
+      {/* Prices settle to the shopper's currency here. Display only — the
+          order is billed in rupees, and checkout says so. */}
+      <CurrencyProvider>
+        <div id="wrapper">
+          {children}
+          <CartConfirmationModal />
+        </div>
+      </CurrencyProvider>
     </AddToCartAnimationProvider>
   );
 };
