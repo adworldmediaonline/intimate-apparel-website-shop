@@ -68,7 +68,16 @@ export type CurrencyRates = Partial<Record<SupportedCurrency, number>>;
 export function convertFromInr(
   amountInr: number,
   currency: SupportedCurrency,
-  rates: CurrencyRates
+  rates: CurrencyRates,
+  /**
+   * Percent added to the shown price, to match what a card will really bill.
+   *
+   * The shop is paid in rupees and carries no exchange risk; it is the
+   * shopper's bank that converts, a couple of percent worse than the
+   * mid-market rate these are quoted from. Without this the site shows
+   * $21.12 and the statement later reads $21.70, which looks like a lie.
+   */
+  marginPercent = 0
 ): { amount: number; currency: SupportedCurrency } {
   const value = Number(amountInr);
   if (!Number.isFinite(value)) return { amount: 0, currency: 'INR' };
@@ -77,7 +86,12 @@ export function convertFromInr(
   const rate = Number(rates?.[currency]);
   if (!Number.isFinite(rate) || rate <= 0) return { amount: value, currency: 'INR' };
 
-  return { amount: Math.round((value / rate) * 100) / 100, currency };
+  // A smaller effective rate means more of the foreign currency per rupee,
+  // which is exactly what the shopper's bank will do to them.
+  const margin = Number(marginPercent);
+  const effective = Number.isFinite(margin) && margin > 0 ? rate / (1 + margin / 100) : rate;
+
+  return { amount: Math.round((value / effective) * 100) / 100, currency };
 }
 
 /**
@@ -101,8 +115,9 @@ export function formatMoney(amount: number, currency: SupportedCurrency): string
 export function priceFromInr(
   amountInr: number,
   currency: SupportedCurrency,
-  rates: CurrencyRates
+  rates: CurrencyRates,
+  marginPercent = 0
 ): string {
-  const converted = convertFromInr(amountInr, currency, rates);
+  const converted = convertFromInr(amountInr, currency, rates, marginPercent);
   return formatMoney(converted.amount, converted.currency);
 }

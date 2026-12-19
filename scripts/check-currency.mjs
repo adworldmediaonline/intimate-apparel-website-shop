@@ -64,4 +64,28 @@ assert.equal(formatMoney(0, 'GBP'), '£0.00');
 assert.equal(priceFromInr(2760, 'EUR', rates), '€30.00');
 assert.equal(priceFromInr(2760, 'EUR', {}), '₹2,760');
 
+/**
+ * The margin makes the shown price match what a card will really bill.
+ *
+ * The shop is paid in rupees and carries no exchange risk; the shopper's
+ * bank converts a couple of percent worse than the mid-market rate. Without
+ * this the site shows one number and the statement another.
+ */
+{
+  // 1 USD = 92.31, so 1,950 rupees is 21.12 at mid-market.
+  assert.equal(priceFromInr(1950, 'USD', { USD: 92.31 }, 0), '$21.12');
+  // At 3% the shopper is quoted what their card will actually take.
+  assert.equal(priceFromInr(1950, 'USD', { USD: 92.31 }, 3), '$21.76');
+  // More margin is a dearer price, never a cheaper one.
+  const plain = convertFromInr(1950, 'USD', { USD: 92.31 }, 0).amount;
+  const withMargin = convertFromInr(1950, 'USD', { USD: 92.31 }, 3).amount;
+  assert.ok(withMargin > plain, 'a margin must raise the shown price');
+  // Rubbish margins are ignored rather than pricing from nothing.
+  for (const bad of [-5, NaN, undefined, null, 'x']) {
+    assert.equal(convertFromInr(1950, 'USD', { USD: 92.31 }, bad).amount, plain);
+  }
+  // Rupees never carry it: there is no conversion to pay for.
+  assert.equal(priceFromInr(1950, 'INR', {}, 3), '₹1,950');
+}
+
 console.log('currency: converts the window, falls back to rupees — all checks pass');

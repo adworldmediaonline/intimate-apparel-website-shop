@@ -35,6 +35,8 @@ const RATES_KEY = 'unwrapher.currency.rates';
 type CurrencyState = {
   currency: SupportedCurrency;
   rates: CurrencyRates;
+  /** Percent added to the shown price so it matches what a card will bill. */
+  marginPercent: number;
   /** True once the real currency is known, so a price can avoid flickering. */
   ready: boolean;
   /** Offered currencies, rupees first. Just rupees when none are configured. */
@@ -60,6 +62,7 @@ const readStored = (): SupportedCurrency | null => {
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const [currency, setCurrencyState] = useState<SupportedCurrency>('INR');
   const [rates, setRates] = useState<CurrencyRates>({});
+  const [marginPercent, setMarginPercent] = useState(0);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -78,6 +81,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     const settle = async () => {
       let enabled = false;
       let liveRates: CurrencyRates = {};
+      let liveMargin = 0;
 
       if (api) {
         try {
@@ -86,6 +90,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
             const data = await response.json();
             enabled = Boolean(data?.enabled);
             liveRates = (data?.rates ?? {}) as CurrencyRates;
+            liveMargin = Number(data?.marginPercent) || 0;
           }
         } catch {
           // Unreachable settings mean rupees, which is what the page already
@@ -95,6 +100,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 
       if (cancelled) return;
       setRates(liveRates);
+      setMarginPercent(liveMargin);
       try {
         window.localStorage.setItem(RATES_KEY, JSON.stringify(liveRates));
       } catch {
@@ -157,9 +163,11 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
       ready,
       available,
       setCurrency,
-      format: (amountInr: number) => priceFromInr(amountInr, currency, rates),
+      marginPercent,
+      format: (amountInr: number) =>
+        priceFromInr(amountInr, currency, rates, marginPercent),
     };
-  }, [currency, rates, ready, setCurrency]);
+  }, [currency, rates, marginPercent, ready, setCurrency]);
 
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
 }
@@ -175,6 +183,7 @@ export function useCurrency(): CurrencyState {
     useContext(CurrencyContext) ?? {
       currency: 'INR',
       rates: {},
+      marginPercent: 0,
       ready: true,
       available: ['INR'],
       setCurrency: () => {},
