@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getActiveBanners } from '@/server/banner';
+import { seo } from '@/lib/brand';
 import { ArrowRight } from 'lucide-react';
 
 interface HeroBannerProps {
@@ -22,6 +23,18 @@ export default async function HeroBanner({ banners: bannersProp }: HeroBannerPro
     if (banner.includeCaption === false) {
       return (
         <section className="relative w-full overflow-hidden">
+          {/*
+            The page's heading, for the artwork that has none.
+
+            A caption-less banner is a picture with the headline baked into
+            the pixels, so the home page shipped with no <h1> at all — nothing
+            for a crawler to read as "what this page is", and nothing for a
+            screen reader to announce either. Visually hidden rather than
+            drawn, because the artwork already says it on screen; the words
+            come from the banner's own heading so whoever uploads the image
+            controls them.
+          */}
+          <h1 className="sr-only">{banner.heading || seo.title}</h1>
           <Link href={banner.cta?.link || '/shop'} className="block w-full">
             {/*
               Two <Image> elements, one per breakpoint, both lazy.

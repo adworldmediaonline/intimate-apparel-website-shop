@@ -14,7 +14,7 @@ export function WfCategoryBanner({
       {image && (
         <div className="bg">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image} alt="" />
+          <img src={image} alt={`${title} — ${eyebrow}`} />
         </div>
       )}
       <div className="wf-wrap">

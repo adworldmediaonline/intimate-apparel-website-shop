@@ -78,7 +78,7 @@ export function WfStickyBuy({
         <div className="si-img">
           {image && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={image} alt="" width={48} height={48} style={{ objectFit: 'cover' }} />
+            <img src={image} alt={title} width={48} height={48} style={{ objectFit: 'cover' }} />
           )}
         </div>
         <div className="si-info">

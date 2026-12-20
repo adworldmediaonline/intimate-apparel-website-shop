@@ -24,7 +24,10 @@ export function WfCampaign({
             src={cloudinaryVariant(image, 1280)}
             srcSet={cloudinarySrcSet(image, 1280)}
             sizes="100vw"
-            alt=""
+            // Named, not blank. These photographs are the shop's own styled
+            // shots and they were invisible to image search; the heading
+            // beside this one is a <h2>, so the two do not collide.
+            alt={title}
             loading="lazy"
             decoding="async"
           />

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { cloudinarySrcSet, cloudinaryVariant } from '@/lib/product-image';
+import brandConfig from '@/lib/brand';
 
 export interface CollectionTile {
   title: string;
@@ -35,7 +36,7 @@ export function WfCollectionsGrid({ tiles }: { tiles: CollectionTile[] }) {
                 src={cloudinaryVariant(t.image, 400)}
                 srcSet={cloudinarySrcSet(t.image, 400)}
                 sizes="(max-width: 640px) 50vw, 25vw"
-                alt=""
+                alt={`${t.title} — ${brandConfig.identity.name}`}
                 /**
                  * Lazy left these blank for seconds after the grid was
                  * already on screen — it sits straight under the banner

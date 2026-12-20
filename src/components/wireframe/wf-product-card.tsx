@@ -44,9 +44,21 @@ function money(value: number) {
 export function WfProductCard({
   product,
   showAction = false,
+  priority = false,
 }: {
   product: WfProduct;
   showAction?: boolean;
+  /**
+   * For the cards that are on screen before anyone scrolls.
+   *
+   * Every card image was lazy, including the ones at the top of a category
+   * page — so on a phone the largest element in the viewport was discovered
+   * only after layout and fetched at low priority, which is most of why the
+   * shop page's mobile LCP was poor. Set it on the first row and nothing
+   * else: making all of them eager just moves the queue, it does not
+   * shorten it.
+   */
+  priority?: boolean;
 }) {
   const dispatch = useDispatch();
   const [added, setAdded] = useState(false);
@@ -114,7 +126,8 @@ export function WfProductCard({
               srcSet={cloudinarySrcSet(product.image, 400)}
               sizes="(max-width: 640px) 50vw, 25vw"
               alt={product.title}
-              loading="lazy"
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : undefined}
               decoding="async"
             />
           ) : (

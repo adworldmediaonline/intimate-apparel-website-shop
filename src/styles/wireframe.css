@@ -717,6 +717,9 @@
 
 /* ---------- Breadcrumb ---------- */
 .wf-breadcrumb { font-size: 0.74rem; color: var(--wf-ink-soft); padding: 22px 0 8px; text-transform: uppercase; }
+.wf-shop-title { font-family: var(--wf-serif); font-size: 1.45rem; font-weight: 500; line-height: 1.25; letter-spacing: 0.01em; color: var(--wf-ink); margin: 0 0 14px; }
+.wf-shop-intro { margin: 40px 0 8px; padding-top: 26px; border-top: 1px solid var(--wf-line, rgba(0,0,0,0.08)); max-width: 72ch; }
+.wf-shop-intro p { font-size: 0.86rem; line-height: 1.75; color: var(--wf-ink-soft); margin: 0; }
 .wf-breadcrumb a:hover { color: var(--wf-accent-deep); }
 .wf-breadcrumb span { color: var(--wf-accent); margin: 0 8px; }
 
@@ -1148,6 +1151,18 @@
   letter-spacing: 0;
   margin: 8px 0 12px;
 }
+/*
+  Title + stock badge.
+
+  The badge used to live inside the <h1>; it was moved out so the heading is
+  only the product's name. The row carries the heading's old margin and the
+  heading goes inline inside it, so the badge still trails the last line of
+  the title and still wraps with it — the rendering is unchanged.
+*/
+.wf-pdp-title-row { margin: 8px 0 12px; }
+.wf .wf-pdp-title-row h1.wf-pdp-title,
+.wf .wf-pdp-title-row .wf-pdp-title { display: inline; margin: 0; }
+
 /* Stock badge, inline at the end of the product title. */
 .wf-stock-badge {
   display: inline-block;

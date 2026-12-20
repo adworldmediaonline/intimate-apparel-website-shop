@@ -120,6 +120,36 @@ export async function getProductColours(): Promise<ProductColour[]> {
   }
 }
 
+export interface CategoryCount {
+  name: string;
+  slug: string;
+  count: number;
+}
+
+/**
+ * How many products each category lists, counted by the backend with the same
+ * matcher the product list uses.
+ *
+ * The sidebar used to count the hand-kept `products` array on the Category
+ * document, which nobody updates — "Baby Doll (2)" over a page of five.
+ * Returns [] on any failure: a category with no number beside it is better
+ * than a category with the wrong one.
+ */
+export async function getCategoryCounts(): Promise<CategoryCount[]> {
+  if (!API_BASE_URL?.trim()) return [];
+
+  try {
+    const response = await fetch(`${API_BASE_URL}${API_ENDPOINT.CATEGORY_COUNTS}`, {
+      next: { revalidate: 3600, tags: ["products"] },
+    });
+    if (!response.ok) return [];
+    const json = await response.json();
+    return Array.isArray(json?.data) ? (json.data as CategoryCount[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function getProductsShow() {
   try {
     const response = await fetch(`${API_BASE_URL}${API_ENDPOINT.PRODUCTS_SHOW}`, {

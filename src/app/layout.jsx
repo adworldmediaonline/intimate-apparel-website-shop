@@ -76,6 +76,41 @@ const GLOBAL_SCHEMA = [
     // Only real, configured profiles — a sameAs pointing at a handle that does
     // not exist is worse for SEO than omitting it.
     ...(socialLinks.length ? { sameAs: socialLinks.map(s => s.href) } : {}),
+    /**
+     * How to reach the shop, in the form Google reads.
+     *
+     * Email only: the brand config has no support phone, and every consumer
+     * guards on that rather than printing a placeholder. Adding `telephone`
+     * with nothing behind it would publish a dead number in the knowledge
+     * panel.
+     */
+    ...(brand.contact.supportEmail
+      ? {
+        contactPoint: [
+          {
+            '@type': 'ContactPoint',
+            contactType: 'customer support',
+            email: brand.contact.supportEmail,
+            areaServed: 'IN',
+            availableLanguage: ['en', 'hi'],
+          },
+        ],
+      }
+      : {}),
+    ...(brand.contact.address?.city
+      ? {
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: [brand.contact.address.line1, brand.contact.address.line2]
+            .filter(Boolean)
+            .join(', '),
+          addressLocality: brand.contact.address.city,
+          addressRegion: brand.contact.address.state,
+          postalCode: brand.contact.address.postalCode,
+          addressCountry: 'IN',
+        },
+      }
+      : {}),
   },
 ];
 
@@ -183,10 +218,17 @@ export default function RootLayout({ children }) {
         <Analytics />
 
 
-        <Script
+        {/*
+          A plain <script>, not next/script.
+          next/script injects even a "beforeInteractive" tag from the client
+          runtime, so the WebSite and Organization JSON-LD was nowhere in the
+          HTML Google is served — it existed only after hydration, which a
+          crawler reading the source never sees. A literal script tag is in
+          the document from the first byte.
+        */}
+        <script
           id="global-schema"
           type="application/ld+json"
-          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify(GLOBAL_SCHEMA).replace(/</g, '\\u003c'),
           }}

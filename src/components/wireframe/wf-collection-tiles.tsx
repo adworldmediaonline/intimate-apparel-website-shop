@@ -34,7 +34,10 @@ export function WfCollectionTiles({ collections }: { collections: Collection[] }
               src={cloudinaryVariant(collection.image, 800)}
               srcSet={cloudinarySrcSet(collection.image, 800)}
               sizes="(max-width: 720px) 100vw, 50vw"
-              alt=""
+              // The link's aria-label is what a screen reader announces, so
+              // this names the picture for image search without being read
+              // out twice.
+              alt={`${collection.title} collection`}
               loading="lazy"
               decoding="async"
             />

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getMainSitemapEntries } from '@/lib/main-sitemap-entries';
 import { serializeUrlsetXml } from '@/lib/serialize-main-sitemap-xml';
+import { SHOP_SEO_URLS } from '@/lib/shop-seo';
 import { getSiteUrl } from '@/lib/site-url';
 import {
   getProductSitemapPage,
@@ -42,7 +43,34 @@ export const GET = async () => {
     };
   });
 
-  const xml = serializeUrlsetXml([...getMainSitemapEntries(), ...products]);
+  /**
+   * The newest product edit, which is also when every shop listing last
+   * changed: a category page is its products, so a catalogue edit is the
+   * only thing that can change what the page shows.
+   *
+   * The static marketing and legal pages deliberately carry no lastmod.
+   * Google drops the lastmod of a whole sitemap it finds unreliable, so a
+   * made-up date on /terms would cost the products their real ones.
+   */
+  const shopLastModified = products.reduce<Date | undefined>((newest, product) => {
+    if (!product.lastModified) return newest;
+    return !newest || product.lastModified > newest ? product.lastModified : newest;
+  }, undefined);
+
+  /**
+   * The filtered shop views that have their own title, H1 and copy.
+   *
+   * They were reachable but unlisted, so the only way in was the sidebar.
+   * '/shop' itself is already in the static entries.
+   */
+  const shopPages = SHOP_SEO_URLS.filter(path => path !== '/shop').map(path => ({
+    url: `${siteUrl}${path}`,
+    lastModified: shopLastModified,
+    changeFrequency: 'weekly' as const,
+    priority: 0.8,
+  }));
+
+  const xml = serializeUrlsetXml([...getMainSitemapEntries(), ...shopPages, ...products]);
 
   return new NextResponse(xml, {
     headers: {

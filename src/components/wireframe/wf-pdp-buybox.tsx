@@ -469,7 +469,9 @@ export function WfPdpBuyBox({
                   >
                     {thumb && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={thumb} alt="" loading="lazy" />
+                      // The colour's own name: a swatch is the one image
+                      // on the page whose subject is not the product.
+                      <img src={thumb} alt={option.name} loading="lazy" />
                     )}
                     {option.name}
                   </button>

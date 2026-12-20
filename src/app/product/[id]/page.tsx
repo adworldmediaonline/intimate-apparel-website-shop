@@ -11,6 +11,7 @@ import {
   getProductImageUrlsForSchema,
   type ProductWithImageMeta,
 } from '@/lib/product-image';
+import { metaDescription, pageTitle, plainText } from '@/lib/meta-text';
 import { isOutOfStock } from '@/lib/product-stock';
 import { defaultVariantImages } from '@/lib/product-variants';
 import { sortByCategoryOrder } from '@/lib/category-order';
@@ -202,6 +203,49 @@ const buildProductSchema = (
         ? 'https://schema.org/OutOfStock'
         : 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/NewCondition',
+      /*
+        Shipping and returns, stated in the offer.
+        Merchant listings that leave these out get "Shipping: not specified"
+        in the result, and a shopper comparing two listings reads that as a
+        cost. The figures match /shipping and /returns: free delivery across
+        India, dispatch same or next day, 2-7 days in transit, and a 7-day
+        free return window by post. Changing the policy means changing both.
+      */
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingRate: {
+          '@type': 'MonetaryAmount',
+          value: '0',
+          currency: CURRENCY,
+        },
+        shippingDestination: {
+          '@type': 'DefinedRegion',
+          addressCountry: 'IN',
+        },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 0,
+            maxValue: 1,
+            unitCode: 'DAY',
+          },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 2,
+            maxValue: 7,
+            unitCode: 'DAY',
+          },
+        },
+      },
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'IN',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: 7,
+        returnMethod: 'https://schema.org/ReturnByMail',
+        returnFees: 'https://schema.org/FreeReturn',
+      },
     },
     ...(reviewCount > 0 && {
       aggregateRating: {
@@ -228,11 +272,58 @@ const buildProductSchema = (
  * validator / Googlebot raw-HTML pass / view-source) reads it WITHOUT executing JS —
  * verified with jsdom (runScripts disabled) finding `@type: Product`.
  */
+/**
+ * Home > Category > Product, for the result's breadcrumb line.
+ *
+ * Without it Google shows the bare URL path under the title, so a product
+ * result read `unwrapher.com › product › midnight-maid-sheer-babydoll...`.
+ * It mirrors the breadcrumb the page already renders; the product itself is
+ * the last item and carries no link, per the spec.
+ */
+const buildBreadcrumbSchema = (
+  product: Record<string, unknown>
+): Record<string, unknown> | null => {
+  const title = (product as { title?: string }).title;
+  if (!title) return null;
+
+  const slug = (product as { slug?: string }).slug || (product._id as string);
+  const categoryName = (product as { category?: { name?: string } }).category?.name ?? '';
+  const categorySlug = parentCategoryModified(categoryName);
+
+  const items: Array<Record<string, unknown>> = [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+  ];
+
+  if (categoryName && categorySlug) {
+    items.push({
+      '@type': 'ListItem',
+      position: items.length + 1,
+      name: categoryName,
+      item: `${SITE_URL}/shop?category=${categorySlug}`,
+    });
+  }
+
+  items.push({ '@type': 'ListItem', position: items.length + 1, name: title });
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items,
+  };
+};
+
 async function ProductSchemaScript({ id }: { id: string }) {
   const product = await getProductForSchema(id);
   if (!product) return null;
   const slug = (product as { slug?: string }).slug || product._id;
-  const jsonLd = JSON.stringify(buildProductSchema(product)).replace(
+  const breadcrumb = buildBreadcrumbSchema(product);
+  // One script holding both graphs, rather than two elements: a JSON-LD array
+  // is read exactly like separate blocks and keeps the existing script id,
+  // which the gallery's own tests look for.
+  const payload = breadcrumb
+    ? [buildProductSchema(product), breadcrumb]
+    : buildProductSchema(product);
+  const jsonLd = JSON.stringify(payload).replace(
     /</g,
     '\\u003c'
   );
@@ -262,10 +353,28 @@ export const generateMetadata = async (props: {
 
   const seo = product?.seo;
 
-  const ogDescription =
+  /*
+    Trimmed at a word, not at the 160th character.
+    `.slice(0, 160)` left 21 live product pages ending mid-word, which is the
+    one thing that makes Google throw the description away and write its own.
+  */
+  const ogDescription = metaDescription(
     seo?.metaDescription ||
-    product.description?.replace(/<[^>]*>/g, '').slice(0, 160) ||
-    `Shop ${product.title} at ${brand.identity.name}. ${brand.identity.tagline}.`;
+      product.description ||
+      `Shop ${product.title} at ${brand.identity.name}. ${brand.identity.tagline}.`
+  );
+
+  /*
+    "{Product} | Unwrap Her" — the brand belongs in the result.
+    Titles were the bare product name, so nothing in the snippet said whose
+    shop it was. The suffix is dropped rather than cut when the name is
+    already long enough to fill a result, and a CMS title that names the
+    brand itself is left exactly as the admin wrote it.
+  */
+  const rawTitle = plainText(seo?.metaTitle || product.title || '');
+  const title = rawTitle.toLowerCase().includes(BRAND_NAME.toLowerCase())
+    ? rawTitle
+    : pageTitle(rawTitle, BRAND_NAME);
 
   /**
    * og:image MUST be the product's real, full absolute image URL (e.g. the raw
@@ -286,17 +395,33 @@ export const generateMetadata = async (props: {
 
   return {
     metadataBase: new URL(SITE_URL),
-    title: `${seo?.metaTitle || product.title}`,
-    description:
-      seo?.metaDescription ||
-      product.description?.replace(/<[^>]*>/g, '').slice(0, 160) ||
-      '',
+    title,
+    description: ogDescription,
     keywords: seo?.metaKeywords || '',
     alternates: {
       canonical: `/product/${product.slug}`,
     },
+    /*
+      og:type=product, which Next's typed `openGraph.type` does not accept —
+      its union covers website/article/book/profile and the music and video
+      types only. So the tag is written here and `type` is left off the
+      object below, which makes Next emit no og:type of its own; otherwise
+      the page would carry two.
+
+      It is worth the detour: Facebook and Pinterest read og:type to decide
+      whether a share card can show a price and an availability at all.
+    */
+    other: {
+      'og:type': 'product',
+      'product:price:amount': String(
+        (product as { finalPriceDiscount?: number; price?: number }).finalPriceDiscount ??
+          (product as { price?: number }).price ??
+          0
+      ),
+      'product:price:currency': CURRENCY,
+      'product:availability': isOutOfStock(product) ? 'oos' : 'instock',
+    },
     openGraph: {
-      type: 'website',
       url: `${SITE_URL}/product/${product.slug}`,
       title: product.title ?? '',
       description: ogDescription,
@@ -325,6 +450,37 @@ export default async function ProductDetailsPage(props: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await props.params;
+
+  /**
+   * Decide existence here, before anything streams.
+   *
+   * ProductBody called notFound() too, and it was never able to set a status:
+   * it runs inside <Suspense>, so by the time it ran the 200 shell had
+   * already been flushed. Every deleted or draft product therefore answered
+   * HTTP 200 with the words "Product Not Found" — a soft 404, which Google
+   * files as a duplicate and keeps in the index rather than dropping.
+   *
+   * The same read happens in generateMetadata and in ProductSchemaScript;
+   * getProductForSchema is a cached function, so this is the same cache
+   * entry, not a third request, and the shell stays prerenderable.
+   */
+  const product = await getProductForSchema(id);
+
+  /**
+   * An old URL still answers, from the current address.
+   *
+   * The API resolves a retired slug through `previousSlugs`; the page must
+   * not stay on it, or the same product sits at two addresses and the
+   * ranking splits between them. 301 so the old URL's standing carries over.
+   * A 24-hex id is a lookup by id, not a stale slug, and is left alone.
+   */
+  if (product?.slug && id !== product.slug && !/^[a-f\d]{24}$/i.test(id)) {
+    permanentRedirect(`/product/${product.slug}`);
+  }
+
+  if (!product) {
+    notFound();
+  }
 
   return (
     <div className="wf">
@@ -525,15 +681,21 @@ async function ProductBody({ id }: { id: string }) {
             {/* The category label that used to sit above the title is gone —
                 the breadcrumb above already says where you are, and on a
                 phone it was a wasted line before the thing being sold. */}
-            {/* Stock reads as a badge at the end of the title rather than a
-                line of its own, so availability is seen with the product
-                name and costs no extra row on a phone. */}
-            <h1 className="wf-pdp-title">
-              {product.title}
+            {/* Stock reads as a badge beside the title rather than a line of
+                its own, so availability is seen with the product name and
+                costs no extra row on a phone.
+
+                The badge sits NEXT TO the h1, not inside it: the heading is
+                what search treats as the page's subject, and "Midnight Maid
+                Babydoll In Stock" is not the name of anything. Visually the
+                two are unchanged — the wrapper below reproduces the inline
+                flow the span had inside the heading. */}
+            <div className="wf-pdp-title-row">
+              <h1 className="wf-pdp-title">{product.title}</h1>
               <span className={`wf-stock-badge${outOfStock ? ' out' : ''}`}>
                 {outOfStock ? 'Out of Stock' : 'In Stock'}
               </span>
-            </h1>
+            </div>
             {/* Between the title and the SKU: social proof is read right
                 after the product name, before the price is weighed. Hidden
                 entirely with no reviews — an empty "0 reviews" pill is worse

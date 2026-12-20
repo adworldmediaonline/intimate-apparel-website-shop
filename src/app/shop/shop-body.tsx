@@ -1,15 +1,19 @@
 import { cacheLife, cacheTag } from 'next/cache';
 import { SITE_URL } from '@/lib/brand';
-import Script from 'next/script';
 import Link from 'next/link';
 
 import { buildPageMetadata } from '@/lib/build-page-metadata';
 import { getPageMetadata } from '@/server/page-metadata';
-import { getPaginatedProductsServer, getProductColours } from '@/server/products';
+import {
+  getCategoryCounts,
+  getPaginatedProductsServer,
+  getProductColours,
+} from '@/server/products';
 import { enrichProductsWithDisplayPrices } from '@/server/enrich-products';
 import { getCategories } from '@/lib/server-data';
 import { getCollection } from '@/server/collections';
 import { DEFAULT_SHOP_SORT, resolveShopSort } from '@/lib/shop-sort';
+import { shopSeoFor } from '@/lib/shop-seo';
 
 import BrandTheme from '@/components/wireframe/brand-theme';
 import WfFilterSidebar from '@/components/wireframe/wf-filter-sidebar';
@@ -23,12 +27,60 @@ import { safe, toWfProducts } from '@/lib/wf-adapters';
 import { sortByCategoryOrder } from '@/lib/category-order';
 import brandConfig from '../../../brand.config.json';
 
-export async function getShopMetadata() {
+/**
+ * Metadata for whichever shop view this is.
+ *
+ * Every one of the thirteen category and collection URLs used to get this
+ * function's one hardcoded title, description and `canonical: '/shop'` — the
+ * canonical being the part that actually hurt, since it tells Google each of
+ * them is a copy of /shop. Now the query string decides, and a page that is
+ * genuinely a filtered slice (a colour, a search, page four) still points
+ * back at the page it slices.
+ */
+export async function getShopMetadata(props: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = (await props?.searchParams) ?? {};
+  const first = (value: string | string[] | undefined) =>
+    (Array.isArray(value) ? value[0] : value)?.trim() ?? '';
+
+  const category = first(params.category);
+  const collection = first(params.collection).toLowerCase();
+  const pageNumber = Math.floor(Number(first(params.page)));
+  const page = Number.isSafeInteger(pageNumber) && pageNumber > 1 ? pageNumber : 1;
+
+  const seo = shopSeoFor({
+    category,
+    collection,
+    subcategory: first(params.subcategory),
+    color: first(params.color),
+    search: first(params.search),
+  });
+
+  /**
+   * Page 2 is its own URL, not a copy of page 1.
+   *
+   * Pointing /shop?page=2 at /shop asks Google to drop it, and with it the
+   * only route it has to the products that are only listed there.
+   */
+  const ownUrl = seo?.canonicalTo
+    ?? (category
+      ? `/shop?category=${encodeURIComponent(category)}`
+      : collection
+        ? `/shop?collection=${collection}`
+        : '/shop');
+  const canonical =
+    page > 1 && !seo?.canonicalTo
+      ? `${ownUrl}${ownUrl.includes('?') ? '&' : '?'}page=${page}`
+      : ownUrl;
+
+  const suffix = page > 1 ? ` – Page ${page}` : '';
   const cmsData = await getPageMetadata('shop');
-  return buildPageMetadata('shop', cmsData, {
-    title: `${brandConfig.identity.name} — Shop`,
-    description: brandConfig.seo.description,
-    canonical: '/shop',
+
+  return buildPageMetadata('shop', seo ? null : cmsData, {
+    title: seo ? `${seo.title}${suffix}` : `${brandConfig.identity.name} — Shop`,
+    description: seo?.description ?? brandConfig.seo.description,
+    canonical,
   });
 }
 
@@ -108,9 +160,10 @@ export async function ShopBody({
 
   const isDefaultShop = page === 1 && sort.key === DEFAULT_SHOP_SORT.key &&
     !category && !subcategory && !color && !search && !collection;
-  const [categories, colourFacet, productsResult] = await Promise.all([
+  const [categories, colourFacet, categoryCounts, productsResult] = await Promise.all([
     safe(() => getCategories(), [] as any),
     safe(() => getProductColours(), [] as any),
+    safe(() => getCategoryCounts(), [] as any),
     getPaginatedProductsServer(
       { limit: PAGE_SIZE, page, slim: true, ...filters },
       { retries: isDefaultShop ? 2 : 0 }
@@ -165,6 +218,21 @@ export async function ShopBody({
   const activeNames = [...selectedSubcategories, ...selectedCategories];
   const colourLabel = (slug: string) =>
     colourFacet.find((c: { slug: string }) => c.slug === slug)?.name ?? filterLabel(slug);
+  /**
+   * The copy that makes this a page rather than a filtered view of one.
+   *
+   * Null for a colour, a search or a multi-select — those are slices, and
+   * giving each of them its own H1 and paragraph would be writing pages for
+   * URLs that should not be indexed in the first place.
+   */
+  const pageSeo = shopSeoFor({
+    category: filters.category,
+    collection,
+    subcategory: filters.subcategory,
+    color: filters.color,
+    search: filters.search,
+  });
+
   const heading = filters.search
     ? `Results for "${filters.search}"`
     : activeNames.length
@@ -201,7 +269,18 @@ export async function ShopBody({
       return {
         label,
         href,
-        count: Array.isArray(c?.products) ? c.products.length : undefined,
+        /**
+         * Counted by the backend with the same matcher the product list uses.
+         *
+         * This used to read the `products` array on the Category document, a
+         * hand-kept list that nobody updates when a product is added, moved
+         * or unpublished — so the sidebar said "Baby Doll (2)" over a page
+         * showing five. Undefined when the facet is unavailable, which
+         * renders no number at all rather than a wrong one.
+         */
+        count: (categoryCounts as { slug: string; count: number }[]).find(
+          entry => entry.slug === slug
+        )?.count,
         active,
       };
     })
@@ -290,6 +369,27 @@ export async function ShopBody({
     numberOfItems: total,
   };
 
+  /**
+   * Home > Shop > this listing, for the breadcrumb line in a result.
+   *
+   * Only on a page that has its own identity: a colour filter or a search is
+   * not a step in a hierarchy, and claiming it is one asks Google to show a
+   * breadcrumb for a URL that should not be in the index.
+   */
+  const breadcrumbSchema = pageSeo
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'Shop', item: `${SITE_URL}/shop` },
+          ...(pageSeo.h1 && shopUrl !== `${SITE_URL}/shop`
+            ? [{ '@type': 'ListItem', position: 3, name: heading, item: shopUrl }]
+            : []),
+        ],
+      }
+    : null;
+
   const hrefFor = (p: number) => {
     const q = new URLSearchParams();
     if (filters.category) q.set('category', filters.category);
@@ -306,10 +406,23 @@ export async function ShopBody({
   return (
     <div className="wf">
       <BrandTheme />
-      <Script
+      {/*
+        A plain <script>, not next/script.
+
+        next/script injects the element from the client runtime even at
+        beforeInteractive, so the JSON-LD was simply absent from the HTML a
+        crawler is served — the same bug already fixed on the product page
+        and in the root layout. Literal markup is in the server HTML, which
+        is the only copy that counts here.
+      */}
+      <script
         id="shop-schema"
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(shopSchema) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            breadcrumbSchema ? [shopSchema, breadcrumbSchema] : shopSchema
+          ).replace(/</g, '\\u003c'),
+        }}
       />
 
       <div className="wf-wrap">
@@ -338,12 +451,26 @@ export async function ShopBody({
             {filters.search && (
               <SearchTracker keyword={filters.search} resultsCount={total} />
             )}
+
+            {/*
+              One H1, naming the page.
+
+              Every shop view shipped without one: the only text describing
+              what you were looking at was the breadcrumb tail, which is not
+              a heading. A page with no H1 gives search nothing to match a
+              query like "babydoll nightwear" against, however many babydolls
+              are on it. The filtered views keep the plain heading they had.
+            */}
+            <h1 className="wf-shop-title">{pageSeo?.h1 ?? heading}</h1>
+
             <WfShopToolbar count={total} sortKey={sort.key} activeFilters={activeFilters} />
 
             {products.length > 0 ? (
               <div className="wf-product-grid">
-                {products.map(p => (
-                  <WfProductCard key={p.id} product={p} />
+                {products.map((p, i) => (
+                  // The first two: a phone shows two cards per row, so these
+                  // are the images the LCP is measured on.
+                  <WfProductCard key={p.id} product={p} priority={i < 2} />
                 ))}
               </div>
             ) : (
@@ -358,6 +485,22 @@ export async function ShopBody({
               hrefFor={hrefFor}
               nofollow={Boolean(filters.color || filters.search || sort.key !== DEFAULT_SHOP_SORT.key)}
             />
+
+            {/*
+              Below the grid, not above it.
+
+              The paragraph exists so the page says something in words —
+              thirteen category pages that differ only in which photographs
+              they show are, to a crawler, thirteen copies of each other. It
+              goes under the products because a shopper came to see the
+              products, and only page one carries it: page four of a category
+              repeating the same hundred words is duplication, not content.
+            */}
+            {pageSeo && page === 1 && (
+              <section className="wf-shop-intro">
+                <p>{pageSeo.intro}</p>
+              </section>
+            )}
           </div>
         </div>
       </div>

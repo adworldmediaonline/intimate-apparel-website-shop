@@ -57,7 +57,7 @@ export function WfHeader({
                       <Link href={feature.href} className="wf-mega-feature">
                         {feature.image && (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={feature.image} alt="" loading="lazy" />
+                          <img src={feature.image} alt={feature.title} loading="lazy" />
                         )}
                         <div className="cap">
                           <b>{feature.title}</b>

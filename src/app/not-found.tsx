@@ -1,4 +1,5 @@
-'use client';
+import type { Metadata } from 'next';
+
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -8,8 +9,26 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Home, RefreshCw, Search } from 'lucide-react';
+import { Home, Search } from 'lucide-react';
 import Link from 'next/link';
+
+import { BRAND_NAME } from '@/lib/brand';
+import { GoBackButton, RefreshButton } from '@/components/not-found-actions';
+
+/**
+ * Its own title, and kept out of the index.
+ *
+ * Every dead URL was served with the homepage's title — "Unwrap Her | Bridal
+ * Lingerie, Honeymoon Nightwear & Bodysuits" — which reads in Search Console
+ * and in a browser tab as though the home page were the thing that was
+ * missing. noindex because a 404 that somehow gets crawled should not be a
+ * candidate for results at all.
+ */
+export const metadata: Metadata = {
+  title: `Page Not Found | ${BRAND_NAME}`,
+  description: 'The page you are looking for does not exist or has moved.',
+  robots: { index: false, follow: true },
+};
 
 export default function NotFound() {
   return (
@@ -80,15 +99,7 @@ export default function NotFound() {
               </Link>
             </Button>
 
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full sm:w-auto border-border hover:bg-accent hover:text-accent-foreground transition-all duration-200"
-              onClick={() => window.history.back()}
-            >
-              <ArrowLeft className="h-5 w-5 mr-2" />
-              Go Back
-            </Button>
+            <GoBackButton className="w-full sm:w-auto border-border hover:bg-accent hover:text-accent-foreground transition-all duration-200" />
           </div>
 
           {/* Additional Help */}
@@ -120,15 +131,7 @@ export default function NotFound() {
                 </Link>
               </Button>
 
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => window.location.reload()}
-                className="text-muted-foreground hover:text-foreground hover:bg-accent"
-              >
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Refresh Page
-              </Button>
+              <RefreshButton className="text-muted-foreground hover:text-foreground hover:bg-accent" />
             </div>
           </div>
         </div>

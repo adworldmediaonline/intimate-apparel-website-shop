@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { cloudinarySrcSet, cloudinaryVariant } from '@/lib/product-image';
+import { plainText } from '@/lib/meta-text';
 
 export interface WfHeroProps {
   eyebrow?: string;
@@ -32,7 +33,9 @@ export function WfHero({
             src={cloudinaryVariant(image, 1280)}
             srcSet={cloudinarySrcSet(image, 1280)}
             sizes="100vw"
-            alt=""
+            // `title` carries markup (it is set with dangerouslySetInnerHTML
+            // below), so the tags are stripped out of the alt.
+            alt={plainText(title)}
             fetchPriority="high"
             decoding="async"
           />

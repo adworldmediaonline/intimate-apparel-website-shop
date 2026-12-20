@@ -76,7 +76,14 @@ export function WfPdpGallery({
         {badge && <span className="wf-badge wf-badge-best">{badge}</span>}
         {list[active] && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={list[active]} alt={title} fetchPriority="high" draggable={false} />
+          <img
+            src={list[active]}
+            // Which view of the product, not just which product: ten images
+            // sharing one alt tells image search nothing about any of them.
+            alt={count > 1 ? `${title} – view ${active + 1} of ${count}` : title}
+            fetchPriority="high"
+            draggable={false}
+          />
         )}
 
         {count > 1 && (
@@ -125,7 +132,7 @@ export function WfPdpGallery({
               aria-label={`View image ${i + 1} of ${count}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" loading="lazy" />
+              <img src={src} alt={`${title} – view ${i + 1}`} loading="lazy" />
             </button>
           ))}
         </div>

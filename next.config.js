@@ -65,6 +65,28 @@ const nextConfig = {
         has: [{ type: 'host', value: '.*\\.vercel\\.app' }],
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
+      /*
+        The files in /public, cached for a year.
+
+        /_next/static is already immutable because its filenames are hashed.
+        Everything under /public was served with Vercel's short default, so a
+        returning shopper re-validated every logo, icon and banner on every
+        page view — bytes and round trips spent on files that have not
+        changed in months.
+
+        `immutable` is safe here only because these paths are overwritten
+        rather than versioned: a replaced banner keeps its filename, so it
+        must also be given a new one (banner-v2.webp) when it is swapped, or
+        a returning visitor keeps the old picture for up to a year. Artwork
+        uploaded through the admin is on Cloudinary, not here, and is
+        unaffected.
+      */
+      {
+        source: '/assets/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
     ];
   },
 

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { cloudinarySrcSet, cloudinaryVariant } from '@/lib/product-image';
+import { plainText } from '@/lib/meta-text';
 
 export function WfEditorialSplit({
   eyebrow,
@@ -27,7 +28,9 @@ export function WfEditorialSplit({
               src={cloudinaryVariant(image, 800)}
               srcSet={cloudinarySrcSet(image, 800)}
               sizes="(max-width: 900px) 100vw, 50vw"
-              alt=""
+              // `title` is rendered as HTML above, so the markup is stripped
+              // out of the alt rather than read aloud as tags.
+              alt={plainText(title)}
               loading="lazy"
               decoding="async"
             />
