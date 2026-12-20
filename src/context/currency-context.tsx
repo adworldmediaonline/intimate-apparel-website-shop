@@ -31,6 +31,9 @@ import {
 
 const STORAGE_KEY = 'unwrapher.currency';
 const RATES_KEY = 'unwrapher.currency.rates';
+const GEO_KEY = 'unwrapher.currency.country';
+/** How long a remembered country stands before it is looked up again. */
+const GEO_TTL_MS = 24 * 60 * 60 * 1000;
 
 type CurrencyState = {
   currency: SupportedCurrency;
@@ -47,6 +50,34 @@ type CurrencyState = {
 };
 
 const CurrencyContext = createContext<CurrencyState | null>(null);
+
+/**
+ * The country this browser was last seen in, if it was seen recently.
+ *
+ * Without this, a visitor who never touches the switcher asks `/api/geo` on
+ * every page load — a function invocation per view, for an answer that does
+ * not change. The route's own `max-age` only helps while the browser keeps
+ * the response; this survives a tab being closed.
+ */
+const readGeo = (): string | null => {
+  try {
+    const raw = window.localStorage.getItem(GEO_KEY);
+    if (!raw) return null;
+    const { country, at } = JSON.parse(raw) as { country?: string; at?: number };
+    if (typeof country !== 'string' || typeof at !== 'number') return null;
+    return Date.now() - at < GEO_TTL_MS ? country : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeGeo = (country: string) => {
+  try {
+    window.localStorage.setItem(GEO_KEY, JSON.stringify({ country, at: Date.now() }));
+  } catch {
+    // Storage off: the lookup simply happens again next time.
+  }
+};
 
 const readStored = (): SupportedCurrency | null => {
   try {
@@ -126,9 +157,19 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      const remembered = readGeo();
+      if (remembered !== null) {
+        if (!cancelled) {
+          setCurrencyState(currencyForCountry(remembered));
+          setReady(true);
+        }
+        return;
+      }
+
       try {
         const geo = await fetch('/api/geo');
         const { country } = geo.ok ? await geo.json() : { country: '' };
+        if (geo.ok) writeGeo(String(country ?? ''));
         if (!cancelled) setCurrencyState(currencyForCountry(country));
       } catch {
         if (!cancelled) setCurrencyState('INR');
