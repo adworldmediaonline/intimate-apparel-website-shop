@@ -347,6 +347,10 @@ export const generateMetadata = async (props: {
   if (!product) {
     return {
       title: `Product Not Found | ${BRAND_NAME}`,
+      // Next injects its own noindex when the page below calls notFound()
+      // mid-stream; this states it in the page's own metadata too, so the
+      // tag is there whichever copy of the head a crawler reads.
+      robots: { index: false, follow: true },
       description: 'The requested product could not be found.',
     };
   }
@@ -401,26 +405,6 @@ export const generateMetadata = async (props: {
     alternates: {
       canonical: `/product/${product.slug}`,
     },
-    /*
-      og:type=product, which Next's typed `openGraph.type` does not accept —
-      its union covers website/article/book/profile and the music and video
-      types only. So the tag is written here and `type` is left off the
-      object below, which makes Next emit no og:type of its own; otherwise
-      the page would carry two.
-
-      It is worth the detour: Facebook and Pinterest read og:type to decide
-      whether a share card can show a price and an availability at all.
-    */
-    other: {
-      'og:type': 'product',
-      'product:price:amount': String(
-        (product as { finalPriceDiscount?: number; price?: number }).finalPriceDiscount ??
-          (product as { price?: number }).price ??
-          0
-      ),
-      'product:price:currency': CURRENCY,
-      'product:availability': isOutOfStock(product) ? 'oos' : 'instock',
-    },
     openGraph: {
       url: `${SITE_URL}/product/${product.slug}`,
       title: product.title ?? '',
@@ -454,11 +438,23 @@ export default async function ProductDetailsPage(props: {
   /**
    * Decide existence here, before anything streams.
    *
-   * ProductBody called notFound() too, and it was never able to set a status:
-   * it runs inside <Suspense>, so by the time it ran the 200 shell had
-   * already been flushed. Every deleted or draft product therefore answered
-   * HTTP 200 with the words "Product Not Found" — a soft 404, which Google
-   * files as a duplicate and keeps in the index rather than dropping.
+   * ProductBody called notFound() too, from inside a <Suspense> boundary,
+   * where it could not even reach the right UI in time. Hoisting it is the
+   * pattern Next documents for getting a real 404 status.
+   *
+   * It does not get one here, and cannot: `cacheComponents` is on, so this
+   * route is partially prerendered and its fallback shell commits 200 before
+   * the page body runs. Verified against a local production build — an
+   * unknown slug answers 200. What the response does carry is
+   * `<meta name="robots" content="noindex">`, injected by Next for exactly
+   * this case and repeated by our own not-found metadata, so the URL is
+   * dropped from the index rather than filed as a duplicate. That is the
+   * outcome the soft-404 fix was after.
+   *
+   * A true 404 status would mean rejecting the request in `proxy.ts` before
+   * the page renders, which puts a middleware invocation on every product
+   * view — a real line on the Vercel bill for a header that no longer
+   * changes what Google does with the page.
    *
    * The same read happens in generateMetadata and in ProductSchemaScript;
    * getProductForSchema is a cached function, so this is the same cache
@@ -485,6 +481,22 @@ export default async function ProductDetailsPage(props: {
   return (
     <div className="wf">
       <BrandTheme />
+      {/*
+        og:type, written as markup rather than through `metadata`.
+
+        Open Graph tags are keyed by `property`, and Next's `other` field
+        emits `name` instead — Facebook tolerates that, Pinterest and Google
+        do not reliably. `openGraph.type` cannot carry it either: its type
+        union covers website, article, book, profile and the music and video
+        kinds, with no product. React hoists a meta element rendered here
+        into <head>, which leaves exactly one correctly-keyed tag.
+
+        Worth the detour because og:type=product is what lets a share card
+        show a price and an availability at all; `type` is left off the
+        openGraph object in generateMetadata so there is no second tag.
+      */}
+      <meta property="og:type" content="product" />
+
       {/* Product JSON-LD, inlined server-side so non-JS crawlers see it. */}
       <ProductSchemaScript id={id} />
       <Suspense fallback={<ProductContentSkeleton />}>
