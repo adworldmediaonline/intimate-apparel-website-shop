@@ -9,7 +9,7 @@ import {
 import Link from 'next/link';
 import * as React from 'react';
 import ShopMenuMegaContentNoImages from './shop-menu-mega-content-no-images';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import type { CategoryItem } from '@/lib/server-data';
 import { ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -22,16 +22,11 @@ export default function DesktopNav({
   categories,
 }: DesktopNavProps): React.ReactElement {
   const pathname = usePathname();
-  const router = useRouter();
   const [shopOpen, setShopOpen] = React.useState(false);
 
   React.useEffect(() => {
     setShopOpen(false);
   }, [pathname]);
-
-  const handleShopPrefetch = React.useCallback(() => {
-    router.prefetch('/shop');
-  }, [router]);
 
   const visibleCategories = React.useMemo(
     () =>
@@ -60,10 +55,7 @@ export default function DesktopNav({
       {/* Shop by Category - Popover opens on click only */}
       <Popover
         open={shopOpen}
-        onOpenChange={(open) => {
-          setShopOpen(open);
-          if (open) handleShopPrefetch();
-        }}
+        onOpenChange={setShopOpen}
       >
         <PopoverTrigger
           className={cn(
@@ -103,8 +95,7 @@ export default function DesktopNav({
         <Link
           key={link.href}
           href={link.href}
-          prefetch={true}
-          onMouseEnter={link.href === '/shop' ? handleShopPrefetch : undefined}
+          prefetch={false}
           className={cn(
             'px-2 py-1 text-xs md:text-sm font-medium transition-colors',
             pathname === link.href

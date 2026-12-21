@@ -20,7 +20,7 @@ export function WfSectionHead({
         <h2>{title}</h2>
       </div>
       {linkHref && !center && (
-        <Link href={linkHref} className="wf-link-arrow">
+        <Link prefetch={false} href={linkHref} className="wf-link-arrow">
           {linkLabel}
         </Link>
       )}

@@ -429,7 +429,7 @@ export async function ShopBody({
         <div className="wf-breadcrumb">
           <Link href="/">Home</Link>
           <span>/</span>
-          <Link href="/shop">Shop</Link>
+          <Link href="/shop" prefetch={false}>Shop</Link>
           {(activeNames.length > 0 || collection) && (
             <>
               <span>/</span>

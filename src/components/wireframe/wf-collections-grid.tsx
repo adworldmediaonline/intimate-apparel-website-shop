@@ -26,6 +26,7 @@ export function WfCollectionsGrid({ tiles }: { tiles: CollectionTile[] }) {
       {tiles.slice(0, 5).map((t, i) => (
         <Link
           href={t.href}
+          prefetch={false}
           key={t.title}
           className={`wf-col-tile${i === 0 ? ' big' : ''}`}
         >

@@ -16,30 +16,28 @@ const GTM_SERVER_URL = process.env.GTM_SERVER_URL?.trim().replace(/\/+$/, '');
 const nextConfig = {
   /** Public SEO URLs avoid reserved segment names like `robots.txt/` / `sitemap.xml/` folders. */
   async rewrites() {
-    return [
-      { source: '/robots.txt', destination: '/robots' },
-      { source: '/sitemap.xml', destination: '/sitemap' },
-      ...(GTM_SERVER_URL
-        ? [{ source: '/metrics/:path*', destination: `${GTM_SERVER_URL}/metrics/:path*` }]
-        : []),
-    ];
-  },
-
-  /**
-   * No /shop-results any more.
-   *
-   * /shop was prerendered with no filters and a rewrite sent any query to a
-   * second route that read them. A rewrite is applied to a document request,
-   * so a typed URL worked and a link did not: clicking "2" is a client-side
-   * navigation within the same route, and /shop never read searchParams, so
-   * the router had no reason to render anything new. The URL changed and the
-   * grid stayed on page one.
-   *
-   * /shop reads them itself now, and ShopBody is still cached per filter
-   * combination, so there is nothing for a rewrite to do.
-   */
-  async redirects() {
-    return [];
+    // Only the unfiltered catalogue can share one HTML response. Tracking
+    // parameters do not change the grid. Keep /shop query-aware for navigation.
+    return {
+      beforeFiles: [{
+        source: '/shop',
+        missing: [
+          // Next can reuse the plain route tree for later query navigations.
+          // Keep every React Server Component request on the same dynamic route.
+          { type: 'header', key: 'rsc' },
+          ...['page', 'sort', 'category', 'subcategory', 'color', 'search', 'collection']
+            .map(key => ({ type: 'query', key })),
+        ],
+        destination: '/shop-default',
+      }],
+      afterFiles: [
+        { source: '/robots.txt', destination: '/robots' },
+        { source: '/sitemap.xml', destination: '/sitemap' },
+        ...(GTM_SERVER_URL
+          ? [{ source: '/metrics/:path*', destination: `${GTM_SERVER_URL}/metrics/:path*` }]
+          : []),
+      ],
+    };
   },
 
   /**

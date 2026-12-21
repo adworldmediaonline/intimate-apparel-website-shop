@@ -116,7 +116,7 @@ export function WfProductCard({
         >
           {isWishlisted ? '♥' : '♡'}
         </button>
-        <Link href={href} aria-label={product.title}>
+        <Link prefetch={false} href={href} aria-label={product.title}>
           {product.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -140,7 +140,7 @@ export function WfProductCard({
 
       <div className="wf-product-body">
         <h3 className="wf-product-title">
-          <Link href={href}>{product.title}</Link>
+          <Link prefetch={false} href={href}>{product.title}</Link>
         </h3>
         {typeof product.rating === 'number' && (
           <div className="wf-rating-row">
@@ -178,7 +178,7 @@ export function WfProductCard({
                 Out of Stock
               </span>
             ) : mustChoose ? (
-              <Link href={href} className="wf-btn wf-btn-accent wf-btn-block">
+              <Link prefetch={false} href={href} className="wf-btn wf-btn-accent wf-btn-block">
                 View Product
               </Link>
             ) : (

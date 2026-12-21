@@ -3,20 +3,8 @@ import { getShopMetadata, ShopBody } from './shop-body';
 
 export const generateMetadata = getShopMetadata;
 
-/**
- * The shop, filtered and paginated by the query string.
- *
- * This page used to hardcode page 1 and no filters, with a rewrite sending
- * /shop?page=2 to a second route that did read them. That works for a URL
- * typed or opened fresh — a rewrite is applied to a document request — but
- * not for a link. Clicking "2" is a client-side navigation within the same
- * route, and a page that never reads searchParams gives the router no reason
- * to render anything new: the URL changed and the grid did not.
- *
- * So the page reads them itself. The expensive half stays in ShopBody, which
- * is cached per combination of these values, so the plain /shop is still
- * served from one render and every filter still reuses its own.
- */
+// Filtered URLs must read searchParams for both the grid and SEO metadata.
+// The default catalogue is prerendered separately (see next.config.js).
 type ShopPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };

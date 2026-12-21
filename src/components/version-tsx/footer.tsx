@@ -98,7 +98,7 @@ export default function Footer() {
             <ul className="mt-4 space-y-2 text-[11px] leading-snug sm:text-sm">
               {CATEGORY_LINKS.map(link => (
                 <li key={link.label}>
-                  <Link href={link.href} className={linkClass}>
+                  <Link prefetch={false} href={link.href} className={linkClass}>
                     {link.label}
                   </Link>
                 </li>

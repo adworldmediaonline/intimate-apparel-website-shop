@@ -35,7 +35,7 @@ export default async function HeroBanner({ banners: bannersProp }: HeroBannerPro
             controls them.
           */}
           <h1 className="sr-only">{banner.heading || seo.title}</h1>
-          <Link href={banner.cta?.link || '/shop'} className="block w-full">
+          <Link prefetch={false} href={banner.cta?.link || '/shop'} className="block w-full">
             {/*
               Two <Image> elements, one per breakpoint, both lazy.
 
@@ -203,7 +203,7 @@ export default async function HeroBanner({ banners: bannersProp }: HeroBannerPro
                   }}
                   className="rounded-full hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 text-base md:text-lg h-auto group py-2.5 animate-pulse-glow-button"
                 >
-                  <Link href={banner.cta?.link || '/shop'} className="inline-flex items-center gap-2">
+                  <Link prefetch={false} href={banner.cta?.link || '/shop'} className="inline-flex items-center gap-2">
                     {banner.cta.text}
                     <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
                   </Link>

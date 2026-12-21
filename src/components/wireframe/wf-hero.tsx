@@ -48,7 +48,7 @@ export function WfHero({
           {body && <p>{body}</p>}
           <div className="wf-hero-actions">
             {primaryCta && (
-              <Link href={primaryCta.href} className="wf-btn wf-btn-light">
+              <Link prefetch={false} href={primaryCta.href} className="wf-btn wf-btn-light">
                 {primaryCta.label}
               </Link>
             )}

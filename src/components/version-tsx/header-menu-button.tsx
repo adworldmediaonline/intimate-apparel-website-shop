@@ -130,6 +130,7 @@ export function HeaderMenuButton({
               return (
                 <Link
                   key={item.href}
+                  prefetch={false}
                   href={item.href}
                   className={`flex min-h-[48px] items-center rounded-lg px-3 py-3 text-base font-medium transition-colors duration-200 active:scale-[0.98] ${
                     isActive
@@ -160,6 +161,7 @@ export function HeaderMenuButton({
                     className="border-b border-border/60 last:border-b-0"
                   >
                     <Link
+                      prefetch={false}
                       href={item.href}
                       onClick={handleCategorySectionClick}
                       className="flex min-h-[48px] items-center gap-3 py-4 text-base font-semibold text-foreground transition-colors hover:text-primary active:scale-[0.98]"

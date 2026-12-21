@@ -59,6 +59,7 @@ export default function ShopMenuMegaContentNoImages({
           No categories available at the moment.
         </p>
         <Link
+          prefetch={false}
           href="/shop"
           onClick={onNavigate}
           className="inline-flex min-h-[44px] items-center text-sm font-medium text-primary transition-colors hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none rounded-md"
@@ -80,6 +81,7 @@ export default function ShopMenuMegaContentNoImages({
       {parentList.map(item => (
         <Link
           key={item.parentSlug}
+          prefetch={false}
           href={item.href}
           onClick={onNavigate}
           role="menuitem"
@@ -96,6 +98,7 @@ export default function ShopMenuMegaContentNoImages({
       ))}
 
       <Link
+        prefetch={false}
         href="/shop"
         onClick={onNavigate}
         role="menuitem"

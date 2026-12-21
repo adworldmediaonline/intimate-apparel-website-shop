@@ -23,6 +23,7 @@ export function WfCollectionTiles({ collections }: { collections: Collection[] }
       {collections.map((collection, index) => (
         <Link
           key={collection.key}
+          prefetch={false}
           href={`/shop?collection=${encodeURIComponent(collection.key)}`}
           className={`wf-coll-tile tint-${index % 4}`}
           aria-label={`${collection.title} — ${collection.productCount} pieces`}
