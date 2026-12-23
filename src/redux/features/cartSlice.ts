@@ -45,6 +45,18 @@ interface CartState {
   lastAddedProduct: LastAddedProduct | null;
   couponCode: string | null;
   discountAmount: number;
+  /**
+   * A personal voucher, held apart from the coupon above so the two can be
+   * on the cart at once.
+   *
+   * It is a second slot rather than a second entry in a list because the two
+   * behave differently: a coupon is the discount, a voucher is a flat amount
+   * taken off after it — including after the free-shipping decision. Sharing
+   * one field would mean applying a voucher removes the coupon, which is the
+   * opposite of what a voucher is for.
+   */
+  voucherCode: string | null;
+  voucherDiscount: number;
   /** When true, discount was auto-applied (show "X% OFF applied" instead of discount line) */
   isAutoApplied: boolean;
   /**
@@ -73,6 +85,8 @@ const initialState: CartState = {
   lastAddedProduct: null,
   couponCode: null,
   discountAmount: 0,
+  voucherCode: null,
+  voucherDiscount: 0,
   isAutoApplied: false,
   couponWaivesShipping: false,
   hydrated: false,
@@ -251,9 +265,12 @@ export const cartSlice = createSlice({
       state.discountAmount = 0;
       state.isAutoApplied = false;
       state.couponWaivesShipping = false;
+      state.voucherCode = null;
+      state.voucherDiscount = 0;
 
       setLocalStorage('cart_products', state.cart_products);
       setLocalStorage('applied_coupon', null);
+      setLocalStorage('applied_voucher', null);
     },
     applyCoupon: (
       state,
@@ -304,6 +321,44 @@ export const cartSlice = createSlice({
         moved = true;
       });
       if (moved) setLocalStorage('cart_products', state.cart_products);
+    },
+    /**
+     * Put a voucher on the cart, alongside whatever coupon is already there.
+     *
+     * Only ever dispatched for a code the server has confirmed is a voucher —
+     * see `isVoucher` on the validate response. An ordinary coupon must not
+     * reach this slot, or a public discount would stack with itself.
+     *
+     * Persisted separately from the coupon for the same reason that one is
+     * persisted at all: checkout is three real navigations, and anything kept
+     * only in memory is gone by the payment step.
+     */
+    applyVoucher: (
+      state,
+      { payload }: PayloadAction<{ code: string; discountAmount: number }>
+    ) => {
+      state.voucherCode = payload.code;
+      state.voucherDiscount = payload.discountAmount;
+      setLocalStorage('applied_voucher', {
+        code: state.voucherCode,
+        discountAmount: state.voucherDiscount,
+      });
+    },
+    removeVoucher: state => {
+      state.voucherCode = null;
+      state.voucherDiscount = 0;
+      setLocalStorage('applied_voucher', null);
+    },
+    /** Restore the applied voucher after a navigation or a reload. */
+    get_applied_voucher: state => {
+      const saved = getLocalStorage('applied_voucher') as
+        | { code?: string; discountAmount?: number }
+        | null
+        | unknown[];
+      // getLocalStorage seeds [] for a missing key, so an array means "none".
+      if (!saved || Array.isArray(saved) || !(saved as any).code) return;
+      state.voucherCode = (saved as any).code;
+      state.voucherDiscount = Number((saved as any).discountAmount) || 0;
     },
     removeCoupon: state => {
       state.couponCode = null;
@@ -360,6 +415,9 @@ export const {
   update_product_option,
   applyCoupon,
   removeCoupon,
+  applyVoucher,
+  removeVoucher,
+  get_applied_voucher,
   set_cart_prices,
   get_applied_coupon,
 } = cartSlice.actions;

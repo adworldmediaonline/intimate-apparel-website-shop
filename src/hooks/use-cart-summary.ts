@@ -15,6 +15,8 @@ type CartState = {
   discountAmount: number;
   couponWaivesShipping?: boolean;
   isAutoApplied: boolean;
+  voucherCode: string | null;
+  voucherDiscount: number;
 };
 
 /**
@@ -47,8 +49,15 @@ export function useCartSummary(
 ): CartSummary & { quantity: number } {
   const { refetchWhen } = options ?? {};
   const { subtotal, quantity } = useCartInfo();
-  const { cart_products, couponCode, discountAmount, isAutoApplied, couponWaivesShipping } =
-    useSelector((s: { cart: CartState }) => s.cart);
+  const {
+    cart_products,
+    couponCode,
+    discountAmount,
+    isAutoApplied,
+    couponWaivesShipping,
+    voucherCode,
+    voucherDiscount,
+  } = useSelector((s: { cart: CartState }) => s.cart);
   const [shippingSettings, setShippingSettings] = useState<{
     freeShippingThreshold: number | null;
     shippingDiscountTiers: ShippingDiscountTier[];
@@ -198,6 +207,18 @@ export function useCartSummary(
     subtotalAfterDiscount,
     discountAmount,
     couponCode,
+    /**
+     * The voucher, reported but deliberately not folded into `displayTotal`.
+     *
+     * Same treatment as the buy-N-get-M discount: the caller subtracts it,
+     * because only the caller knows the offer too, and the voucher has to come
+     * off after everything else. Leaving it out of `freeShippingBasis` is the
+     * point — mirrors resolveVoucherDiscount on the server, where the delivery
+     * line is settled before the voucher is applied, so a voucher can never
+     * cost a qualifying cart its free delivery.
+     */
+    voucherCode: voucherCode ?? null,
+    voucherDiscount: Number(voucherDiscount) || 0,
     isAutoApplied,
     autoApplyPercent,
     productLevelSavings,

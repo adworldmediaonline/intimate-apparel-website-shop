@@ -40,6 +40,11 @@ export interface CartSummary {
   subtotalAfterDiscount: number;
   discountAmount: number;
   couponCode: string | null;
+  /** A personal voucher on the cart, stacked on top of any coupon. */
+  voucherCode: string | null;
+  /** Its flat value. Not included in `displayTotal` — the caller subtracts it,
+   *  after the offer, exactly as the server does. */
+  voucherDiscount: number;
   isAutoApplied: boolean;
   autoApplyPercent: number;
   /** Savings from product-level discount (when auto apply adds discounted prices) */

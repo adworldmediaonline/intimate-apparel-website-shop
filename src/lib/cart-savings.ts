@@ -27,6 +27,8 @@ export type CartSavingsInput = {
   productLevelSavings?: number | null;
   /** Coupon money off. */
   discountAmount?: number | null;
+  /** A personal voucher, a flat amount off after the coupon. */
+  voucherDiscount?: number | null;
 };
 
 export type CartSavings = {
@@ -46,11 +48,16 @@ export function cartSavings(
   bogoDiscount: number | null | undefined = 0
 ): CartSavings {
   const productLevel = money(summary?.productLevelSavings);
-  const amount = productLevel + money(summary?.discountAmount) + money(bogoDiscount);
+  const amount =
+    productLevel +
+    money(summary?.discountAmount) +
+    money(summary?.voucherDiscount) +
+    money(bogoDiscount);
   /**
    * The list-price subtotal: what is being charged for the goods plus what
    * has already come off them. `subtotal` is after the product discount but
-   * before the coupon, so the coupon and the offer are added back too.
+   * before the coupon, so the coupon, the voucher and the offer are added
+   * back too.
    */
   const listSubtotal = money(summary?.subtotal) + productLevel;
   if (listSubtotal <= 0 || amount <= 0) return { amount: 0, percent: 0 };

@@ -43,7 +43,12 @@ export default function CartCheckout() {
         qualifiesForFreeShipping={summary.qualifiesForFreeShipping}
         bogoDiscount={bogo.discount}
         bogoLabel={bogo.offer?.name}
-        displayTotal={Math.max(0, summary.displayTotal - bogo.discount)}
+        voucherDiscount={summary.voucherDiscount}
+        voucherCode={summary.voucherCode}
+        displayTotal={Math.max(
+          0,
+          summary.displayTotal - bogo.discount - summary.voucherDiscount
+        )}
         isAutoApplied={summary.isAutoApplied}
         shippingDiscountPercent={summary.shippingDiscountPercent}
       />

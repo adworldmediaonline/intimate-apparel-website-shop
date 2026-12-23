@@ -49,7 +49,12 @@ export function CartDrawer({ open, onOpenChange }: CartDrawerProps) {
   const savings = cartSavings(summary, bogo.discount);
 
   const items = Array.isArray(cart_products) ? cart_products : [];
-  const drawerTotal = Math.max(0, summary.displayTotal - bogo.discount);
+  /** After the offer and then the voucher, in that order — the same order the
+   *  server charges in. See resolveVoucherDiscount in order.controller.js. */
+  const drawerTotal = Math.max(
+    0,
+    summary.displayTotal - bogo.discount - summary.voucherDiscount
+  );
 
   const closeDrawer = () => onOpenChange(false);
 
@@ -112,6 +117,8 @@ export function CartDrawer({ open, onOpenChange }: CartDrawerProps) {
                   qualifiesForFreeShipping={summary.qualifiesForFreeShipping}
                   bogoDiscount={bogo.discount}
                   bogoLabel={bogo.offer?.name}
+                  voucherDiscount={summary.voucherDiscount}
+                  voucherCode={summary.voucherCode}
                   displayTotal={drawerTotal}
                   isAutoApplied={summary.isAutoApplied}
                   shippingDiscountPercent={summary.shippingDiscountPercent}

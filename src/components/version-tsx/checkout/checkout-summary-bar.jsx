@@ -56,12 +56,15 @@ export default function CheckoutSummaryBar({ checkoutData, defaultOpen = false }
   const bogo = useBogo();
   const payable = Math.max(
     0,
-    (Number(summary.displayTotal) || 0) - (Number(bogo.discount) || 0)
+    (Number(summary.displayTotal) || 0) -
+      (Number(bogo.discount) || 0) -
+      (Number(summary.voucherDiscount) || 0)
   );
   // What they would have paid at full price, against what they will pay.
   const saved =
     Number(summary.discountAmount) +
     Number(summary.productLevelSavings || 0) +
+    Number(summary.voucherDiscount || 0) +
     (Number(bogo.discount) || 0);
   const struck = payable + saved;
 

@@ -98,6 +98,13 @@ export type ValidateDiscountResult =
        * the charge again from the coupon record at checkout.
        */
       waivesShipping?: boolean;
+      /**
+       * A personal voucher, emailed to one customer. It goes in the cart's
+       * second slot and stacks on top of any coupon already applied; anything
+       * else replaces the coupon. The cart cannot tell the two apart from the
+       * discount alone, so the server says which it is.
+       */
+      isVoucher?: boolean;
       message?: string;
     }
   | { valid: false; message: string };
@@ -206,6 +213,7 @@ export async function validateStoreDiscount(
       valid: true,
       discountAmount: data.data.discount,
       waivesShipping: Boolean(data.data.waivesShipping),
+      isVoucher: Boolean(data.data.isVoucher),
       message: data.message,
     };
   }

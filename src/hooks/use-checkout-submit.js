@@ -90,7 +90,8 @@ const useCheckoutSubmit = () => {
   const [createRazorpayOrder] = useCreateRazorpayOrderMutation();
   const [calculateTax, { isLoading: isTaxLoading }] = useCalculateTaxMutation();
   const [fetchProduct] = useLazyGetProductQuery();
-  const { cart_products, couponCode, discountAmount } = useSelector(state => state.cart);
+  const { cart_products, couponCode, discountAmount, voucherCode, voucherDiscount } =
+    useSelector(state => state.cart);
 
   const { tax_preview } = useSelector(state => state.order);
   const { total, setTotal } = useCartInfo();
@@ -330,10 +331,18 @@ const useCheckoutSubmit = () => {
   }, [dispatch]);
 
   useEffect(() => {
+    /**
+     * Offer first, then the voucher — the order the server charges in. See
+     * resolveVoucherDiscount in order.controller.js: the voucher comes off
+     * after the delivery line is already settled, so it never changes it.
+     */
     setCartTotal(
-      Math.max(0, Number(displayTotal) - Number(bogo.discount || 0)).toFixed(2)
+      Math.max(
+        0,
+        Number(displayTotal) - Number(bogo.discount || 0) - Number(voucherDiscount || 0)
+      ).toFixed(2)
     );
-  }, [displayTotal, bogo.discount]);
+  }, [displayTotal, bogo.discount, voucherDiscount]);
 
   const calculateTotals = () => {
     if (
@@ -532,6 +541,16 @@ const useCheckoutSubmit = () => {
             discount: discountAmount,
           },
         }),
+        /**
+         * The voucher code, and nothing else about it.
+         *
+         * Deliberately not the amount: the server looks the code up and
+         * prices it itself, so the one figure in the money path that the
+         * browser cannot influence is this one. Sent on both the Razorpay
+         * order and the saved order, because the same orderInfo is used for
+         * both — the charge and the check therefore see the same code.
+         */
+        ...(voucherCode && voucherDiscount > 0 && { voucherCode }),
         ...(tax_preview?.taxCollected && {
           taxAmount: Number(tax_preview.tax || 0) / 100,
           taxCalculationId: tax_preview.calculationId,

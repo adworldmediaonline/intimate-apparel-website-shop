@@ -11,6 +11,7 @@ import { useCartPriceRefresh } from '@/hooks/use-cart-price-refresh';
 
 import {
   get_applied_coupon,
+  get_applied_voucher,
   get_cart_products,
   initialOrderQuantity,
 } from '@/redux/features/cartSlice';
@@ -40,6 +41,8 @@ const Wrapper = ({ children }: WrapperProps) => {
         dispatch(get_cart_products());
         // Restore the coupon too: a step change is a real navigation now.
         dispatch(get_applied_coupon());
+        // And the voucher, which sits in its own slot beside it.
+        dispatch(get_applied_voucher());
         dispatch(get_wishlist_products());
         dispatch(get_compare_products());
         dispatch(initialOrderQuantity());

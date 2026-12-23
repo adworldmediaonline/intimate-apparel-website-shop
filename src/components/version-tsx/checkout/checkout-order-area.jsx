@@ -279,6 +279,18 @@ export default function CheckoutOrderArea({ checkoutData, variant = 'full' }) {
               </div>
             )}
 
+            {/* The voucher gets its own row rather than joining the discount
+                above. A customer who was emailed a code is looking for proof
+                it worked, and a single larger "Discount" line is not that. */}
+            {summary.voucherDiscount > 0 && (
+              <div className="flex items-center justify-between text-green-600 dark:text-green-400">
+                <span>Voucher ({summary.voucherCode})</span>
+                <span className="font-medium">
+                  -{money(summary.voucherDiscount)}
+                </span>
+              </div>
+            )}
+
             {summary.effectiveShippingCost > 0 && (
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">

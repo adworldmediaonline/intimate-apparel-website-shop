@@ -23,6 +23,12 @@ export interface OrderSummaryCardProps {
   bogoDiscount?: number;
   /** Offer name, for the line label. */
   bogoLabel?: string;
+  /** A personal voucher, taken off after everything else. Its own line: it is
+   *  neither the coupon nor the offer, and a customer who was emailed a
+   *  voucher wants to see that it was used. */
+  voucherDiscount?: number;
+  /** The code, so the line can name it. */
+  voucherCode?: string | null;
   /** Leave the total out. For the cart drawer, where the breakdown scrolls
    *  with the items and the total is pinned above the checkout button —
    *  printing it in both places makes the drawer look like it disagrees
@@ -43,6 +49,8 @@ export function OrderSummaryCard({
   shippingDiscountPercent,
   bogoDiscount = 0,
   bogoLabel,
+  voucherDiscount = 0,
+  voucherCode,
   hideTotal = false,
 }: OrderSummaryCardProps) {
   const { format } = useCurrency();
@@ -82,6 +90,16 @@ export function OrderSummaryCard({
           <span className="text-sm font-normal">{bogoLabel || 'Offer'}</span>
           <span className="text-sm font-normal tabular-nums">
             -<Money inr={bogoDiscount} />
+          </span>
+        </div>
+      )}
+      {voucherDiscount > 0 && (
+        <div className={`${lineItemClass} text-emerald-600 dark:text-emerald-400`}>
+          <span className="text-sm font-normal">
+            Voucher{voucherCode ? ` (${voucherCode})` : ''}
+          </span>
+          <span className="text-sm font-normal tabular-nums">
+            -<Money inr={voucherDiscount} />
           </span>
         </div>
       )}

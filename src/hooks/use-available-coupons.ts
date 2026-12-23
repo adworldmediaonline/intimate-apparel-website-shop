@@ -5,7 +5,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { authClient } from '@/lib/authClient';
 import { CURRENCY_SYMBOL } from '@/lib/brand';
-import { applyCoupon } from '@/redux/features/cartSlice';
+import { applyCoupon, applyVoucher } from '@/redux/features/cartSlice';
 import { getActiveCoupons, validateStoreDiscount, type RawCoupon } from '@/lib/store-api';
 import { notifyError } from '@/utils/toast';
 import { useCartSummary } from './use-cart-summary';
@@ -32,7 +32,11 @@ type CartProduct = {
   orderQuantity?: number;
 };
 
-type CartState = { cart_products: CartProduct[]; couponCode: string | null };
+type CartState = {
+  cart_products: CartProduct[];
+  couponCode: string | null;
+  voucherCode: string | null;
+};
 
 /**
  * Every coupon a shopper could use, for the "View coupons" list.
@@ -68,7 +72,7 @@ const checkoutPhone = (): string | null => {
 export function useAvailableCoupons() {
   const dispatch = useDispatch();
   const { data: session } = authClient.useSession();
-  const { cart_products, couponCode } = useSelector(
+  const { cart_products, couponCode, voucherCode } = useSelector(
     (state: { cart: CartState }) => state.cart
   );
   const summary = useCartSummary();
@@ -177,6 +181,19 @@ export function useAvailableCoupons() {
           return false;
         }
 
+        /**
+         * A voucher goes in its own slot, on top of whatever coupon is
+         * already applied; anything else replaces the coupon.
+         *
+         * The server decides which it is — see `isVoucher` on the validate
+         * response. Deciding here, from the shape of the discount, would mean
+         * every fixed-amount coupon stacked with itself.
+         */
+        if (result.isVoucher) {
+          dispatch(applyVoucher({ code, discountAmount: result.discountAmount }));
+          return true;
+        }
+
         dispatch(
           applyCoupon({
             code,
@@ -203,5 +220,7 @@ export function useAvailableCoupons() {
     apply,
     /** The code currently on the cart, so the list can mark it. */
     appliedCode: couponCode?.toUpperCase() ?? null,
+    /** The voucher on the cart, if any. Its own slot, so its own answer. */
+    appliedVoucherCode: voucherCode?.toUpperCase() ?? null,
   };
 }
