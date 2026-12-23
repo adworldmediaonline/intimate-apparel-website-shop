@@ -37,6 +37,10 @@ export async function generateMetadata() {
     keywords:
       "Unwrap Her shipping policy, bridal lingerie, honeymoon nightwear, lace lingerie, bodysuit, silk lingerie, satin nightwear, lace body stocking",
     canonical: '/shipping',
+    // Thin boilerplate that competes with the pages meant to rank, but its
+    // links still need following. Deliberately not a robots.txt rule: a
+    // blocked page is one Google cannot read this tag on.
+    robots: { index: false, follow: true },
   });
 }
 

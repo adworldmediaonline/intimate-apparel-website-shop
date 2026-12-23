@@ -1,7 +1,16 @@
 import type { MetadataRoute } from 'next';
 import { getAbsoluteUrl } from '@/lib/site-url';
 
-/** Static marketing / legal URLs for the root sitemap.xml (product URLs live under /product/sitemap/). */
+/**
+ * Static marketing / legal URLs for the root sitemap.xml (product URLs live
+ * under /product/sitemap/).
+ *
+ * /terms, /privacy-policy, /shipping and /returns are deliberately absent:
+ * they carry `noindex, follow`, and a sitemap is a request to index. Listing
+ * a page you have asked Google not to index is the contradiction that makes
+ * it distrust the rest of the file. Their footer links are unchanged, so
+ * they are still reachable and still pass link equity.
+ */
 export const getMainSitemapEntries = (): MetadataRoute.Sitemap => [
   {
     url: getAbsoluteUrl('/'),
@@ -19,21 +28,6 @@ export const getMainSitemapEntries = (): MetadataRoute.Sitemap => [
     priority: 0.6,
   },
   {
-    url: getAbsoluteUrl('/shipping'),
-    changeFrequency: 'monthly',
-    priority: 0.5,
-  },
-  {
-    url: getAbsoluteUrl('/returns'),
-    changeFrequency: 'monthly',
-    priority: 0.5,
-  },
-  {
-    url: getAbsoluteUrl('/privacy-policy'),
-    changeFrequency: 'yearly',
-    priority: 0.3,
-  },
-  {
     url: getAbsoluteUrl('/size-guide'),
     changeFrequency: 'monthly',
     priority: 0.6,
@@ -42,11 +36,6 @@ export const getMainSitemapEntries = (): MetadataRoute.Sitemap => [
     url: getAbsoluteUrl('/faq'),
     changeFrequency: 'monthly',
     priority: 0.6,
-  },
-  {
-    url: getAbsoluteUrl('/terms'),
-    changeFrequency: 'yearly',
-    priority: 0.3,
   },
   {
     url: getAbsoluteUrl('/contact'),

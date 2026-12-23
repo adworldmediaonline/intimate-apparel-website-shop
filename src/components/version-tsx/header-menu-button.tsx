@@ -14,7 +14,7 @@ import { usePathname } from 'next/navigation';
 import * as React from 'react';
 import type { CategoryItem } from '@/lib/server-data';
 import { API_ENDPOINT } from '@/server/api-endpoint';
-import { buildParentList } from './shop-menu-mega-content-no-images';
+import { buildParentList } from '@/lib/shop-menu';
 import { AuthDialog } from '@/components/auth/auth-dialog';
 import { authClient } from '@/lib/authClient';
 

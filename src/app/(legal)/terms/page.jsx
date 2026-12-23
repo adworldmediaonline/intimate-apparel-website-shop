@@ -42,6 +42,10 @@ export async function generateMetadata() {
     title: `Terms of Use - ${BRAND_NAME}`,
     description: `Read the terms of use governing purchases from ${BRAND_NAME} in India.`,
     canonical: '/terms',
+    // Thin boilerplate that competes with the pages meant to rank, but its
+    // links still need following. Deliberately not a robots.txt rule: a
+    // blocked page is one Google cannot read this tag on.
+    robots: { index: false, follow: true },
   });
 }
 

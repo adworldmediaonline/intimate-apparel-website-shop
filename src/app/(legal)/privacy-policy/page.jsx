@@ -50,6 +50,10 @@ export async function generateMetadata() {
     title: `Privacy Policy - ${BRAND_NAME}`,
     description: `How ${BRAND_NAME} collects, uses and protects your personal data, and the rights you have under India's Digital Personal Data Protection Act, 2023.`,
     canonical: '/privacy-policy',
+    // Thin boilerplate that competes with the pages meant to rank, but its
+    // links still need following. Deliberately not a robots.txt rule: a
+    // blocked page is one Google cannot read this tag on.
+    robots: { index: false, follow: true },
   });
 }
 

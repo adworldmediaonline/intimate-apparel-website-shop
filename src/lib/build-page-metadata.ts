@@ -51,6 +51,16 @@ export interface PageMetadataDefaults {
   description?: string;
   keywords?: string;
   canonical?: string;
+  /**
+   * Passed straight to Next's `robots` metadata field.
+   *
+   * For the legal pages: `{ index: false, follow: true }`. They are thin,
+   * near-identical across every shop that uses the same template, and they
+   * compete with the pages that should rank — but their links still need
+   * following, which is why this is a meta tag and not a robots.txt rule.
+   * A disallowed page is a page Google cannot read the noindex on.
+   */
+  robots?: { index: boolean; follow: boolean };
 }
 
 /**
@@ -81,6 +91,7 @@ export function buildPageMetadata(
       description,
       keywords: cmsData.metaKeywords ?? defaults.keywords ?? '',
       alternates: { canonical },
+      ...(defaults.robots ? { robots: defaults.robots } : {}),
       // A CMS image wins; otherwise the brand card, so there is always one.
       ...shareTags(title, description, canonical, cmsData.ogImage || undefined),
     };
@@ -95,6 +106,7 @@ export function buildPageMetadata(
     description,
     keywords: defaults.keywords ?? '',
     alternates: { canonical },
+    ...(defaults.robots ? { robots: defaults.robots } : {}),
     ...shareTags(defaults.title, description, canonical),
   };
 }

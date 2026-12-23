@@ -3,9 +3,8 @@
 import Link from 'next/link';
 import * as React from 'react';
 import { ArrowRight, ChevronRight } from 'lucide-react';
-import { toSlug } from '@/lib/server-data';
-import { sortByCategoryOrder } from '@/lib/category-order';
 import type { CategoryItem } from '@/lib/server-data';
+import { buildParentList } from '@/lib/shop-menu';
 import { cn } from '@/lib/utils';
 
 export interface ShopMenuMegaContentNoImagesProps {
@@ -13,34 +12,6 @@ export interface ShopMenuMegaContentNoImagesProps {
   categories: CategoryItem[];
   /** Called when a category link is clicked (e.g. to close the dropdown) */
   onNavigate?: () => void;
-}
-
-/**
- * A shop category. Subcategories are deliberately not surfaced in the menus:
- * the catalogue's children are fabric notes ("Silk and Polyester") rather than
- * things a shopper browses by, and they made the menu two levels deep for no
- * gain. `/shop?subcategory=` still works if a link to one is shared.
- */
-export interface ParentCategory {
-  parent: string;
-  parentSlug: string;
-  href: string;
-}
-
-export function buildParentList(categories: CategoryItem[]): ParentCategory[] {
-  const seen = new Set<string>();
-  const result: ParentCategory[] = [];
-
-  for (const cat of categories) {
-    const parent = cat.parent || '';
-    const parentSlug = toSlug(parent);
-    if (!parent || seen.has(parentSlug)) continue;
-    seen.add(parentSlug);
-
-    result.push({ parent, parentSlug, href: `/shop?category=${parentSlug}` });
-  }
-
-  return sortByCategoryOrder(result, item => item.parent);
 }
 
 export default function ShopMenuMegaContentNoImages({

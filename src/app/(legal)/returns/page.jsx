@@ -38,6 +38,10 @@ export async function generateMetadata() {
     title: `Returns - ${BRAND_NAME}`,
     description: `${BRAND_NAME} returns policy, hygiene rules and refund timelines for orders in India.`,
     canonical: '/returns',
+    // Thin boilerplate that competes with the pages meant to rank, but its
+    // links still need following. Deliberately not a robots.txt rule: a
+    // blocked page is one Google cannot read this tag on.
+    robots: { index: false, follow: true },
   });
 }
 

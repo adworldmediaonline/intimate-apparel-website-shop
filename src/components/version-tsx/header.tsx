@@ -12,6 +12,7 @@ import HeaderSearchButton from './header-search-button';
 import AnnouncementBar from './announcement-bar';
 import { getCategoriesShow } from '@/server/categories';
 import { getActiveAnnouncements } from '@/server/announcements';
+import { buildParentList } from '@/lib/shop-menu';
 
 
 export default async function HeaderV2() {
@@ -29,6 +30,22 @@ export default async function HeaderV2() {
   // Fetch categories and announcements - cached data
   const categories = await getCategoriesShow();
   const announcements = await getActiveAnnouncements();
+
+  /**
+   * The same category links the "Shop by Category" dropdown shows, rendered
+   * into the HTML every page ships.
+   *
+   * The dropdown is a Radix popover: its contents do not exist until someone
+   * clicks the trigger, so the category pages had no internal link anywhere
+   * in the source and Google could only reach them through the sitemap.
+   * This list is for that crawl, which is why it is visually hidden and why
+   * these are plain anchors — a next/link here would prefetch the catalogue
+   * from every page in the site.
+   *
+   * It costs nothing at request time: the header is a cached unit, so these
+   * are rendered once per category edit, not once per visit.
+   */
+  const categoryLinks = buildParentList(categories || []);
 
   return (
     <>
@@ -61,6 +78,18 @@ export default async function HeaderV2() {
               {/* DesktopNav uses usePathname() which accesses request-time data
                 Even with interleaving pattern, hooks accessing runtime data need Suspense
                 Categories are cached, so Suspense fallback rarely shows */}
+              {categoryLinks.length > 0 && (
+                <nav aria-label="Shop by category" className="sr-only">
+                  <ul>
+                    {categoryLinks.map(category => (
+                      <li key={category.parentSlug}>
+                        <a href={category.href}>{category.parent}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              )}
+
               <div className="hidden md:block shrink-0">
                 <Suspense
                   fallback={
